@@ -62,6 +62,8 @@
     "removeConfirm": "Remove {{name}} from the party?",
     "reset": "Reset draw",
     "resetConfirm": "Reset the draw for {{name}}? The result stays secret, and they can draw again.",
+    "resetAll": "Reset everyone's draw",
+    "resetAllConfirm": "Reset every draw in this party? Results stay secret, and everyone can draw again.",
     "deleteParty": "Delete party",
     "deleteConfirm": "Delete this party and every name in it?",
     "back": "All parties",
@@ -93,7 +95,8 @@
     "showResult": "Show my person",
     "drawnBadge": "Drawn",
     "waitingBadge": "Not yet",
-    "pickPrompt": "Tap your name"
+    "pickPrompt": "Tap your name",
+    "drawReset": "The host reset the draw. Draw again."
   },
   "errors": {
     "not-authorized": "You need to be logged in to do that.",
@@ -107,6 +110,7 @@
     "draw-blocked": "A fair draw is not possible yet. Wait until someone else joins so nobody is left with their own name.",
     "invalid-token": "That code does not match.",
     "in-draw": "This person is already part of a gift assignment. Reset the draws before removing them.",
+    "code-unavailable": "A private code could not be created. Please try again.",
     "invalid-login": "Email or password is incorrect.",
     "account-exists": "An account with that email already exists.",
     "weak-password": "Use a password of at least 8 characters.",

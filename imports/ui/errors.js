@@ -10,6 +10,7 @@ const CODES = new Set([
   "draw-blocked",
   "invalid-token",
   "in-draw",
+  "code-unavailable",
   "invalid-login",
   "account-exists",
   "weak-password",

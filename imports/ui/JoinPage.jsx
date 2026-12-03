@@ -57,7 +57,21 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
   const autoSelected = useRef(false);
+  const previousSelection = useRef({ id: null, drawn: false });
+  const [drawReset, setDrawReset] = useState(false);
   const selected = participants.find((person) => person._id === selectedId) || null;
+  const selectedIdNow = selected?._id ?? null;
+  const selectedDrawn = Boolean(selected?.hasDrawn);
+  const previous = previousSelection.current;
+  if (previous.id !== selectedIdNow || previous.drawn !== selectedDrawn) {
+    previousSelection.current = { id: selectedIdNow, drawn: selectedDrawn };
+    if (previous.id === selectedIdNow && previous.drawn && !selectedDrawn) {
+      setGifteeName(null);
+      setDrawReset(true);
+    } else if (previous.id !== selectedIdNow) {
+      setDrawReset(false);
+    }
+  }
 
   const verify = useCallback(
     async (participantId, token) => {
@@ -114,6 +128,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
     setGifteeName(null);
     setFreshCode("");
     setUnlocked(false);
+    setDrawReset(false);
     const stored = readAccess(person._id);
     setAccessToken(stored);
     if (stored) verify(person._id, stored);
@@ -125,6 +140,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
     setAccessToken("");
     setUnlocked(false);
     setFreshCode("");
+    setDrawReset(false);
     setError(null);
   }
 
@@ -167,6 +183,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
         accessToken,
       );
       setGifteeName(result.gifteeName);
+      setDrawReset(false);
     } catch (caught) {
       setError(caught);
     } finally {
@@ -218,6 +235,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
       {selected ? (
         <section className="card draw-panel stack">
           <h2>{t("join.youAre", { name: selected.name })}</h2>
+          {drawReset && !gifteeName ? <p className="hint">{t("join.drawReset")}</p> : null}
           {gifteeName ? (
             <div className="result-card reveal" role="status">
               <p className="result-kicker">{t("join.resultTitle")}</p>
@@ -242,6 +260,8 @@ const DrawRoom = ({ party, participants, shareToken }) => {
                   value={codeInput}
                   onChange={(event) => setCodeInput(event.target.value)}
                   autoComplete="off"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
                   spellCheck={false}
                   required
                 />

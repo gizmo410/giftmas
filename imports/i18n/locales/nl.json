@@ -62,6 +62,8 @@
     "removeConfirm": "{{name}} uit het feest verwijderen?",
     "reset": "Trekking wissen",
     "resetConfirm": "De trekking van {{name}} wissen? Het resultaat blijft geheim, en die persoon kan opnieuw trekken.",
+    "resetAll": "Alle trekkingen wissen",
+    "resetAllConfirm": "Alle trekkingen van dit feest wissen? De resultaten blijven geheim, en iedereen kan opnieuw trekken.",
     "deleteParty": "Feest verwijderen",
     "deleteConfirm": "Dit feest en alle namen verwijderen?",
     "back": "Alle feesten",
@@ -93,7 +95,8 @@
     "showResult": "Toon mijn persoon",
     "drawnBadge": "Getrokken",
     "waitingBadge": "Nog niet",
-    "pickPrompt": "Tik op je naam"
+    "pickPrompt": "Tik op je naam",
+    "drawReset": "De organisator heeft de trekking gewist. Trek opnieuw."
   },
   "errors": {
     "not-authorized": "Je moet aangemeld zijn om dat te doen.",
@@ -107,6 +110,7 @@
     "draw-blocked": "Een eerlijke trekking is nog niet mogelijk. Wacht tot er iemand bij komt, zodat niemand zichzelf trekt.",
     "invalid-token": "Die code klopt niet.",
     "in-draw": "Deze persoon hoort al bij een cadeau-indeling. Wis eerst de trekkingen voor je iemand verwijdert.",
+    "code-unavailable": "Er kon geen privécode worden gemaakt. Probeer het opnieuw.",
     "invalid-login": "E-mail of wachtwoord is onjuist.",
     "account-exists": "Er bestaat al een account met dat e-mailadres.",
     "weak-password": "Gebruik een wachtwoord van minstens 8 tekens.",

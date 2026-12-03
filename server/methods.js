@@ -4,7 +4,7 @@ import { Random } from "meteor/random";
 import { pickGiftee } from "/imports/api/draw";
 import { Parties } from "/imports/api/parties";
 import { Participants } from "/imports/api/participants";
-import { hashToken, tokenMatches } from "/imports/api/tokens";
+import { accessTokenMatches, createAccessCode, hashToken } from "/imports/api/tokens";
 import { cleanPartyName, cleanPersonName, isShareToken, nameKey } from "/imports/api/validate";
 import { Assignments } from "./assignments";
 
@@ -36,17 +36,26 @@ async function requireAccess(party, participantId, accessToken) {
     partyId: party._id,
   });
   if (!participant) throw new Meteor.Error("participant-not-found");
-  const token = accessToken.trim();
-  if (!tokenMatches(token, participant.accessTokenHash)) {
+  if (!accessTokenMatches(accessToken, participant.accessTokenHash)) {
     throw new Meteor.Error("invalid-token");
   }
   return participant;
 }
 
+async function issueAccessCode(partyId) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const accessToken = createAccessCode();
+    const accessTokenHash = hashToken(accessToken);
+    const clash = await Participants.findOneAsync({ partyId, accessTokenHash });
+    if (!clash) return { accessToken, accessTokenHash };
+  }
+  throw new Meteor.Error("code-unavailable");
+}
+
 async function insertParticipant(party, name) {
   const cleaned = cleanPersonName(name);
   if (!cleaned) throw new Meteor.Error("name-required");
-  const accessToken = Random.secret();
+  const { accessToken, accessTokenHash } = await issueAccessCode(party._id);
   try {
     const participantId = await Participants.insertAsync({
       partyId: party._id,
@@ -54,7 +63,7 @@ async function insertParticipant(party, name) {
       shareToken: party.shareToken,
       name: cleaned,
       nameKey: nameKey(cleaned),
-      accessTokenHash: hashToken(accessToken),
+      accessTokenHash,
       hasDrawn: false,
       createdAt: new Date(),
     });
@@ -156,17 +165,28 @@ Meteor.methods({
     await Participants.updateAsync({ _id: participantId }, { $set: { hasDrawn: false } });
   },
 
+  async "parties.resetAllDraws"(partyId) {
+    check(partyId, String);
+    await requireOwnedParty(this.userId, partyId);
+    const drawn = await Participants.find({ partyId, hasDrawn: true }).countAsync();
+    const assignments = await Assignments.find({ partyId }).countAsync();
+    if (!drawn && !assignments) throw new Meteor.Error("not-drawn");
+    await Assignments.removeAsync({ partyId });
+    await Participants.updateAsync(
+      { partyId, hasDrawn: true },
+      { $set: { hasDrawn: false } },
+      { multi: true },
+    );
+  },
+
   async "parties.rotateAccessCode"(partyId, participantId) {
     check(partyId, String);
     check(participantId, String);
     await requireOwnedParty(this.userId, partyId);
     const participant = await Participants.findOneAsync({ _id: participantId, partyId });
     if (!participant) throw new Meteor.Error("participant-not-found");
-    const accessToken = Random.secret();
-    await Participants.updateAsync(
-      { _id: participantId, partyId },
-      { $set: { accessTokenHash: hashToken(accessToken) } },
-    );
+    const { accessToken, accessTokenHash } = await issueAccessCode(partyId);
+    await Participants.updateAsync({ _id: participantId, partyId }, { $set: { accessTokenHash } });
     return { accessToken };
   },
 

@@ -319,4 +319,110 @@ describe("party methods", function () {
     await call("parties.delete", ownerId, [partyId]);
     assert.strictEqual(await Parties.findOneAsync(partyId), undefined);
   });
+
+  it("resets every draw and keeps the private codes", async function () {
+    const ownerId = await createOwner();
+    const strangerId = await createOwner();
+    const partyId = await call("parties.create", ownerId, ["Tree"]);
+    const ada = await call("parties.addParticipant", ownerId, [partyId, "Ada"]);
+    const bea = await call("parties.addParticipant", ownerId, [partyId, "Bea"]);
+    const party = await Parties.findOneAsync(partyId);
+    await call("participants.draw", null, [party.shareToken, ada.participantId, ada.accessToken]);
+    await call("participants.draw", null, [party.shareToken, bea.participantId, bea.accessToken]);
+
+    assert.strictEqual(
+      await errorCode(() => call("parties.resetAllDraws", null, [partyId])),
+      "not-authorized",
+    );
+    assert.strictEqual(
+      await errorCode(() => call("parties.resetAllDraws", strangerId, [partyId])),
+      "not-authorized",
+    );
+
+    await call("parties.resetAllDraws", ownerId, [partyId]);
+    assert.strictEqual((await Assignments.find({ partyId }).fetchAsync()).length, 0);
+    assert.strictEqual((await Participants.findOneAsync(ada.participantId)).hasDrawn, false);
+    assert.strictEqual((await Participants.findOneAsync(bea.participantId)).hasDrawn, false);
+    assert.strictEqual(
+      await errorCode(() =>
+        call("participants.reveal", null, [party.shareToken, ada.participantId, ada.accessToken]),
+      ),
+      "not-drawn",
+    );
+    assert.deepStrictEqual(
+      await call("participants.unlock", null, [
+        party.shareToken,
+        ada.participantId,
+        ada.accessToken,
+      ]),
+      { hasDrawn: false },
+    );
+    assert.deepStrictEqual(
+      await call("participants.unlock", null, [
+        party.shareToken,
+        bea.participantId,
+        bea.accessToken,
+      ]),
+      { hasDrawn: false },
+    );
+
+    const redraw = await call("participants.draw", null, [
+      party.shareToken,
+      ada.participantId,
+      ada.accessToken,
+    ]);
+    assert.strictEqual(redraw.gifteeName, "Bea");
+  });
+
+  it("refuses to reset a party where nobody has drawn", async function () {
+    const ownerId = await createOwner();
+    const partyId = await call("parties.create", ownerId, ["Tree"]);
+    await call("parties.addParticipant", ownerId, [partyId, "Ada"]);
+    assert.strictEqual(
+      await errorCode(() => call("parties.resetAllDraws", ownerId, [partyId])),
+      "not-drawn",
+    );
+  });
+
+  it("accepts a short code in another case and rejects a different one", async function () {
+    const ownerId = await createOwner();
+    const partyId = await call("parties.create", ownerId, ["Tree"]);
+    const added = await call("parties.addParticipant", ownerId, [partyId, "Ada"]);
+    assert.match(added.accessToken, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
+    const party = await Parties.findOneAsync(partyId);
+    const loose = `${added.accessToken.slice(0, 3).toLowerCase()}-${added.accessToken.slice(3).toLowerCase()}`;
+    assert.deepStrictEqual(
+      await call("participants.unlock", null, [party.shareToken, added.participantId, loose]),
+      { hasDrawn: false },
+    );
+    const wrong = `${added.accessToken[0] === "K" ? "M" : "K"}${added.accessToken.slice(1)}`;
+    assert.strictEqual(
+      await errorCode(() =>
+        call("participants.unlock", null, [party.shareToken, added.participantId, wrong]),
+      ),
+      "invalid-token",
+    );
+
+    const rotated = await call("parties.rotateAccessCode", ownerId, [partyId, added.participantId]);
+    assert.match(rotated.accessToken, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
+    assert.notStrictEqual(rotated.accessToken, added.accessToken);
+    assert.deepStrictEqual(
+      await call("participants.unlock", null, [
+        party.shareToken,
+        added.participantId,
+        rotated.accessToken.toLowerCase(),
+      ]),
+      { hasDrawn: false },
+    );
+    assert.strictEqual(
+      await errorCode(() =>
+        call("participants.unlock", null, [
+          party.shareToken,
+          added.participantId,
+          added.accessToken,
+        ]),
+      ),
+      "invalid-token",
+    );
+  });
 });

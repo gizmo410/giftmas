@@ -62,6 +62,8 @@
     "removeConfirm": "Retirer {{name}} de la fête ?",
     "reset": "Effacer le tirage",
     "resetConfirm": "Effacer le tirage de {{name}} ? Le résultat reste secret, et cette personne pourra tirer à nouveau.",
+    "resetAll": "Effacer tous les tirages",
+    "resetAllConfirm": "Effacer tous les tirages de cette fête ? Les résultats restent secrets, et chacun pourra tirer à nouveau.",
     "deleteParty": "Supprimer la fête",
     "deleteConfirm": "Supprimer cette fête et tous les noms ?",
     "back": "Toutes les fêtes",
@@ -93,7 +95,8 @@
     "showResult": "Afficher ma personne",
     "drawnBadge": "Tiré",
     "waitingBadge": "Pas encore",
-    "pickPrompt": "Touchez votre nom"
+    "pickPrompt": "Touchez votre nom",
+    "drawReset": "L'hôte a effacé le tirage. Tirez à nouveau."
   },
   "errors": {
     "not-authorized": "Vous devez être connecté pour faire cela.",
@@ -107,6 +110,7 @@
     "draw-blocked": "Un tirage équitable n'est pas encore possible. Attendez qu'une autre personne rejoigne la fête, pour que personne ne soit laissé avec son propre nom.",
     "invalid-token": "Ce code ne correspond pas.",
     "in-draw": "Cette personne fait déjà partie d'une attribution. Effacez les tirages avant de la retirer.",
+    "code-unavailable": "Impossible de créer un code privé. Réessayez.",
     "invalid-login": "E-mail ou mot de passe incorrect.",
     "account-exists": "Un compte existe déjà avec cet e-mail.",
     "weak-password": "Utilisez un mot de passe d'au moins 8 caractères.",

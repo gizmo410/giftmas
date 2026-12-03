@@ -105,6 +105,16 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
     }
   }
 
+  async function resetAllDraws() {
+    if (!window.confirm(t("party.resetAllConfirm"))) return;
+    setError(null);
+    try {
+      await Meteor.callAsync("parties.resetAllDraws", party._id);
+    } catch (caught) {
+      setError(caught);
+    }
+  }
+
   async function rotateCode(person) {
     if (!window.confirm(t("party.rotateConfirm", { name: person.name }))) return;
     setError(null);
@@ -200,7 +210,14 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
         </p>
       ) : null}
       <section className="stack">
-        <h2>{t("party.people")}</h2>
+        <div className="section-head">
+          <h2>{t("party.people")}</h2>
+          {participants.some((person) => person.hasDrawn) ? (
+            <button className="button button-small" type="button" onClick={resetAllDraws}>
+              {t("party.resetAll")}
+            </button>
+          ) : null}
+        </div>
         {participants.length === 0 ? <p className="hint">{t("party.nobody")}</p> : null}
         <ul className="person-list">
           {participants.map((person) => (
