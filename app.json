@@ -1,0 +1,25 @@
+{
+  "name": "giftmas",
+  "description": "Meteor app deployed with meteor-buildpack-horse and an external MongoDB.",
+  "stack": "heroku-24",
+  "buildpacks": [
+    {
+      "url": "https://github.com/AdmitHub/meteor-buildpack-horse"
+    }
+  ],
+  "formation": {
+    "web": {
+      "quantity": 1
+    }
+  },
+  "env": {
+    "ROOT_URL": {
+      "description": "Public URL of the app, including https:// and with no trailing slash. Example: https://giftmas.herokuapp.com",
+      "required": true
+    },
+    "MONGO_URL": {
+      "description": "MongoDB connection string. Example: mongodb+srv://user:pass@cluster.mongodb.net/giftmas?retryWrites=true&w=majority",
+      "required": true
+    }
+  }
+}

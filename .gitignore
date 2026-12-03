@@ -1,7 +1,16 @@
 node_modules/
 
+# Local environment files. Meteor does not load these; do not commit connection strings.
+.env
+.env.*
+!.env.example
+
 # Meteor Modern-Tools build context directories
 _build
 */build-assets
 */build-chunks
 .rsdoctor
+
+# Meteor Modern-Tools build context directories
+*/build-assets*
+*/build-chunks*
