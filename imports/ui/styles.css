@@ -426,8 +426,7 @@ a.button:hover {
   color: inherit;
   text-decoration: none;
   background:
-    radial-gradient(circle at 92% 18%, rgba(196, 161, 90, 0.35), transparent 28%),
-    var(--color-card);
+    radial-gradient(circle at 92% 18%, rgba(196, 161, 90, 0.35), transparent 28%), var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
@@ -511,8 +510,7 @@ a.button:hover {
   border-radius: 1rem;
   color: #fffaf3;
   background:
-    radial-gradient(circle at 100% 0%, rgba(196, 161, 90, 0.45), transparent 36%),
-    var(--color-pine);
+    radial-gradient(circle at 100% 0%, rgba(196, 161, 90, 0.45), transparent 36%), var(--color-pine);
 }
 
 .result-card .result-kicker {

@@ -6,9 +6,7 @@ function hasPerfectMatching(givers, giftees) {
   if (givers.length === 0) return true;
 
   const gifteeIndex = new Map(giftees.map((id, index) => [id, index]));
-  const adjacency = givers.map((giver) =>
-    giftees.filter((giftee) => giftee !== giver),
-  );
+  const adjacency = givers.map((giver) => giftees.filter((giftee) => giftee !== giver));
   const matchToGiver = new Array(giftees.length).fill(-1);
 
   function visit(giverIndex, seen) {
@@ -33,28 +31,20 @@ function hasPerfectMatching(givers, giftees) {
   return true;
 }
 
-export function pickGiftee({
-  participantIds,
-  assignments = [],
-  drawerId,
-  random = Math.random,
-}) {
+export function pickGiftee({ participantIds, assignments = [], drawerId, random = Math.random }) {
   const ids = [...new Set(participantIds)];
   if (!ids.includes(drawerId)) return null;
 
   const known = new Set(ids);
   const assignmentList = assignments.filter(
-    (assignment) =>
-      known.has(assignment.participantId) && known.has(assignment.gifteeId),
+    (assignment) => known.has(assignment.participantId) && known.has(assignment.gifteeId),
   );
   if (assignmentList.some((assignment) => assignment.participantId === drawerId)) {
     return null;
   }
 
   const takenGiftees = new Set(assignmentList.map((assignment) => assignment.gifteeId));
-  const drawnGivers = new Set(
-    assignmentList.map((assignment) => assignment.participantId),
-  );
+  const drawnGivers = new Set(assignmentList.map((assignment) => assignment.participantId));
   const others = ids.filter((id) => id !== drawerId && !drawnGivers.has(id));
   const availableGiftees = ids.filter((id) => !takenGiftees.has(id));
 

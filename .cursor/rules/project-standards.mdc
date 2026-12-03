@@ -1,0 +1,25 @@
+---
+description: Coding, test, and privacy standards for every Giftmas change
+alwaysApply: true
+---
+
+# Project standards
+
+Match the existing style: ES modules, double quotes, semicolons, and small functions. User-facing copy goes in `en`, `fr`, and `nl`.
+
+Every behavior change needs a happy-path test and at least one failure test.
+
+- Pure logic (`imports/api` helpers with no Meteor) is tested with `npm run test:unit`.
+- Method or publication changes also need `npm run test:app`.
+- Run `npm run lint` on the files you edit.
+- Build, test-app, and deploy commands must finish through `scripts/with-cleanup.sh` or `buildpack-run.sh`. That removes test and production build output, and deletes local accounts whose email ends in `@giftmas.test` or `@example.com`, along with their parties. On the Heroku slug it keeps `.meteor/heroku_build` and `.profile.d`.
+
+Do not publish assignments, access-code hashes, or plaintext codes. A shared party link is not permission to draw or reveal a name.
+
+```javascript
+// ❌ BAD — the link alone draws for someone
+await Meteor.callAsync("participants.draw", shareToken, participantId);
+
+// ✅ GOOD — the person's private code is required
+await Meteor.callAsync("participants.draw", shareToken, participantId, accessToken);
+```

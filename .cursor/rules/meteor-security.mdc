@@ -1,0 +1,23 @@
+---
+description: Authorization and secret handling for Meteor methods and data
+globs: server/**/*.js,imports/api/**/*.js
+alwaysApply: false
+---
+
+# Meteor security
+
+`check` every method argument. Owner actions go through the party owner check. Anonymous party actions require that person's access code.
+
+Store only a SHA-256 hash of an access code. Compare with `tokenMatches`. Return the plaintext code once, to the owner who added the person or to the guest who just joined.
+
+Rate-limit `participants.join`, `participants.unlock`, `participants.draw`, and `participants.reveal` per connection. Keep assignment documents and `accessTokenHash` out of publications.
+
+```javascript
+// ❌ BAD
+if (accessToken === participant.accessToken) return giftee.name;
+
+// ✅ GOOD
+if (!tokenMatches(accessToken.trim(), participant.accessTokenHash)) {
+  throw new Meteor.Error("invalid-token");
+}
+```

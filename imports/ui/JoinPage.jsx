@@ -1,11 +1,11 @@
 import { Meteor } from "meteor/meteor";
 import { useFind, useSubscribe } from "meteor/react-meteor-data";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
-import { readClaim, readLast, writeClaim, writeLast } from "./claimStorage";
+import { readAccess, readLast, writeAccess, writeLast } from "./claimStorage";
 import { copyText } from "./copyText";
 import { messageFor } from "./errors";
 
@@ -17,9 +17,7 @@ export const JoinPage = () => {
   const party = parties?.[0];
   const participantCursor = useFind(
     () =>
-      party
-        ? Participants.find({ partyId: party._id }, { sort: { createdAt: 1, name: 1 } })
-        : null,
+      party ? Participants.find({ partyId: party._id }, { sort: { createdAt: 1, name: 1 } }) : null,
     [party?._id],
   );
   const participants = participantCursor || [];
@@ -50,7 +48,9 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [gifteeName, setGifteeName] = useState(null);
-  const [claimToken, setClaimToken] = useState("");
+  const [accessToken, setAccessToken] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const [freshCode, setFreshCode] = useState("");
   const [codeInput, setCodeInput] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
@@ -59,48 +59,73 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   const autoSelected = useRef(false);
   const selected = participants.find((person) => person._id === selectedId) || null;
 
+  const verify = useCallback(
+    async (participantId, token) => {
+      setPending(true);
+      setError(null);
+      try {
+        const result = await Meteor.callAsync(
+          "participants.unlock",
+          shareToken,
+          participantId,
+          token,
+        );
+        writeAccess(participantId, token);
+        writeLast(shareToken, participantId);
+        setAccessToken(token);
+        setUnlocked(true);
+        if (!result.hasDrawn) return;
+        const revealed = await Meteor.callAsync(
+          "participants.reveal",
+          shareToken,
+          participantId,
+          token,
+        );
+        setGifteeName(revealed.gifteeName);
+      } catch (caught) {
+        setUnlocked(false);
+        setAccessToken("");
+        setGifteeName(null);
+        setError(caught);
+      } finally {
+        setPending(false);
+      }
+    },
+    [shareToken],
+  );
+
   useEffect(() => {
     if (autoSelected.current || participants.length === 0) return;
     autoSelected.current = true;
     const last = readLast(shareToken);
-    if (last && participants.some((person) => person._id === last)) {
-      const stored = readClaim(last);
-      setSelectedId(last);
-      setClaimToken(stored);
-    }
-  }, [participants, shareToken]);
-
-  useEffect(() => {
-    if (!selected?.hasDrawn) return undefined;
-    const stored = readClaim(selected._id);
-    if (!stored) return undefined;
-    let cancelled = false;
-    Meteor.callAsync("participants.reveal", shareToken, selected._id, stored)
-      .then((result) => {
-        if (cancelled) return;
-        setGifteeName(result.gifteeName);
-        setClaimToken(stored);
-        writeLast(shareToken, selected._id);
-      })
-      .catch((caught) => {
-        if (cancelled) return;
-        setClaimToken("");
-        setGifteeName(null);
-        setError(caught);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selected?._id, selected?.hasDrawn, shareToken]);
+    if (!last || !participants.some((person) => person._id === last)) return;
+    const stored = readAccess(last);
+    setSelectedId(last);
+    if (!stored) return;
+    setAccessToken(stored);
+    verify(last, stored);
+  }, [participants, shareToken, verify]);
 
   function choose(person) {
     setSelectedId(person._id);
     setError(null);
     setCodeInput("");
     setCopied(false);
-    const stored = readClaim(person._id);
-    setClaimToken(stored);
     setGifteeName(null);
+    setFreshCode("");
+    setUnlocked(false);
+    const stored = readAccess(person._id);
+    setAccessToken(stored);
+    if (stored) verify(person._id, stored);
+  }
+
+  function clearSelection() {
+    setSelectedId(null);
+    setGifteeName(null);
+    setAccessToken("");
+    setUnlocked(false);
+    setFreshCode("");
+    setError(null);
   }
 
   async function addSelf(event) {
@@ -108,52 +133,39 @@ const DrawRoom = ({ party, participants, shareToken }) => {
     setError(null);
     setPending(true);
     try {
-      const participantId = await Meteor.callAsync("participants.join", shareToken, name);
+      const result = await Meteor.callAsync("participants.join", shareToken, name);
+      writeAccess(result.participantId, result.accessToken);
+      writeLast(shareToken, result.participantId);
       setName("");
-      setSelectedId(participantId);
+      setSelectedId(result.participantId);
       setGifteeName(null);
-      setClaimToken("");
-      writeLast(shareToken, participantId);
+      setAccessToken(result.accessToken);
+      setUnlocked(true);
+      setFreshCode(result.accessToken);
     } catch (caught) {
       setError(caught);
     } finally {
       setPending(false);
     }
+  }
+
+  async function unlock(event) {
+    event.preventDefault();
+    if (!selected) return;
+    await verify(selected._id, codeInput.trim());
   }
 
   async function draw() {
-    if (!selected) return;
+    if (!selected || !accessToken) return;
     setError(null);
     setPending(true);
     try {
-      const result = await Meteor.callAsync("participants.draw", shareToken, selected._id);
-      writeClaim(selected._id, result.claimToken);
-      writeLast(shareToken, selected._id);
-      setClaimToken(result.claimToken);
-      setGifteeName(result.gifteeName);
-    } catch (caught) {
-      setError(caught);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function reveal(event) {
-    event.preventDefault();
-    if (!selected) return;
-    setError(null);
-    setPending(true);
-    try {
-      const token = codeInput.trim();
       const result = await Meteor.callAsync(
-        "participants.reveal",
+        "participants.draw",
         shareToken,
         selected._id,
-        token,
+        accessToken,
       );
-      writeClaim(selected._id, token);
-      writeLast(shareToken, selected._id);
-      setClaimToken(token);
       setGifteeName(result.gifteeName);
     } catch (caught) {
       setError(caught);
@@ -163,8 +175,8 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   }
 
   async function onCopy() {
-    if (!claimToken) return;
-    const ok = await copyText(claimToken);
+    if (!freshCode) return;
+    const ok = await copyText(freshCode);
     if (!ok) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
@@ -193,6 +205,16 @@ const DrawRoom = ({ party, participants, shareToken }) => {
           </li>
         ))}
       </ul>
+      {freshCode ? (
+        <section className="card form-card code-block">
+          <p className="code-title">{t("join.codeTitle")}</p>
+          <p className="code-box">{freshCode}</p>
+          <p>{t("join.codeHelp")}</p>
+          <button className="button button-small" type="button" onClick={onCopy}>
+            {copied ? t("party.copied") : t("join.copyCode")}
+          </button>
+        </section>
+      ) : null}
       {selected ? (
         <section className="card draw-panel stack">
           <h2>{t("join.youAre", { name: selected.name })}</h2>
@@ -202,24 +224,18 @@ const DrawRoom = ({ party, participants, shareToken }) => {
               <p>{t("join.resultText")}</p>
               <p className="giftee">{gifteeName}</p>
               <p>{t("join.keepSecret")}</p>
-              {claimToken ? (
-                <div className="code-block">
-                  <p className="code-title">{t("join.codeTitle")}</p>
-                  <p className="code-box">{claimToken}</p>
-                  <p>{t("join.codeHelp")}</p>
-                  <button className="button button-small" type="button" onClick={onCopy}>
-                    {copied ? t("party.copied") : t("join.copyCode")}
-                  </button>
-                </div>
-              ) : null}
             </div>
           ) : null}
-          {!gifteeName && selected.hasDrawn && claimToken ? (
+          {!gifteeName && ((pending && !unlocked) || (unlocked && selected.hasDrawn)) ? (
             <p className="status">{t("common.loading")}</p>
           ) : null}
-          {!gifteeName && selected.hasDrawn && !claimToken ? (
-            <form className="stack" onSubmit={reveal} noValidate>
-              <p>{t("join.alreadyDrawn", { name: selected.name })}</p>
+          {!gifteeName && !pending && !unlocked ? (
+            <form className="stack" onSubmit={unlock} noValidate>
+              <p>
+                {selected.hasDrawn
+                  ? t("join.alreadyDrawn", { name: selected.name })
+                  : t("join.needCode")}
+              </p>
               <label className="field">
                 <span>{t("join.enterCode")}</span>
                 <input
@@ -231,25 +247,20 @@ const DrawRoom = ({ party, participants, shareToken }) => {
                 />
               </label>
               <button className="button button-pine" type="submit" disabled={pending}>
-                {pending ? t("common.loading") : t("join.showResult")}
+                {pending
+                  ? t("common.loading")
+                  : selected.hasDrawn
+                    ? t("join.showResult")
+                    : t("join.continue")}
               </button>
             </form>
           ) : null}
-          {!gifteeName && !selected.hasDrawn ? (
+          {!gifteeName && unlocked && !selected.hasDrawn ? (
             <button className="button button-draw" type="button" onClick={draw} disabled={pending}>
               {pending ? t("join.drawing") : t("join.draw")}
             </button>
           ) : null}
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              setSelectedId(null);
-              setGifteeName(null);
-              setClaimToken("");
-              setError(null);
-            }}
-          >
+          <button type="button" className="text-button" onClick={clearSelection}>
             {t("join.change")}
           </button>
         </section>

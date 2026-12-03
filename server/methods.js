@@ -1,26 +1,12 @@
-import { createHash, timingSafeEqual } from "crypto";
 import { check } from "meteor/check";
 import { Meteor } from "meteor/meteor";
 import { Random } from "meteor/random";
 import { pickGiftee } from "/imports/api/draw";
 import { Parties } from "/imports/api/parties";
 import { Participants } from "/imports/api/participants";
-import { cleanPartyName, cleanPersonName, nameKey } from "/imports/api/validate";
+import { hashToken, tokenMatches } from "/imports/api/tokens";
+import { cleanPartyName, cleanPersonName, isShareToken, nameKey } from "/imports/api/validate";
 import { Assignments } from "./assignments";
-
-function hashToken(token) {
-  return createHash("sha256").update(token, "utf8").digest("hex");
-}
-
-function tokenMatches(token, storedHash) {
-  if (typeof token !== "string" || typeof storedHash !== "string" || storedHash.length !== 64) {
-    return false;
-  }
-  const actual = createHash("sha256").update(token, "utf8").digest();
-  const expected = Buffer.from(storedHash, "hex");
-  if (expected.length !== actual.length) return false;
-  return timingSafeEqual(actual, expected);
-}
 
 function isDuplicateKey(error) {
   if (!error) return false;
@@ -38,24 +24,41 @@ async function requireOwnedParty(userId, partyId) {
 }
 
 async function partyByToken(shareToken) {
+  if (!isShareToken(shareToken)) throw new Meteor.Error("party-not-found");
   const party = await Parties.findOneAsync({ shareToken });
   if (!party) throw new Meteor.Error("party-not-found");
   return party;
 }
 
+async function requireAccess(party, participantId, accessToken) {
+  const participant = await Participants.findOneAsync({
+    _id: participantId,
+    partyId: party._id,
+  });
+  if (!participant) throw new Meteor.Error("participant-not-found");
+  const token = accessToken.trim();
+  if (!tokenMatches(token, participant.accessTokenHash)) {
+    throw new Meteor.Error("invalid-token");
+  }
+  return participant;
+}
+
 async function insertParticipant(party, name) {
   const cleaned = cleanPersonName(name);
   if (!cleaned) throw new Meteor.Error("name-required");
+  const accessToken = Random.secret();
   try {
-    return await Participants.insertAsync({
+    const participantId = await Participants.insertAsync({
       partyId: party._id,
       ownerId: party.ownerId,
       shareToken: party.shareToken,
       name: cleaned,
       nameKey: nameKey(cleaned),
+      accessTokenHash: hashToken(accessToken),
       hasDrawn: false,
       createdAt: new Date(),
     });
+    return { participantId, accessToken };
   } catch (error) {
     if (isDuplicateKey(error)) throw new Meteor.Error("name-taken");
     throw error;
@@ -90,25 +93,20 @@ async function drawOnce(party, participantId) {
   );
   if (!claimed) throw new Meteor.Error("already-drawn");
 
-  const claimToken = Random.secret();
   try {
     await Assignments.insertAsync({
       partyId: party._id,
       participantId,
       gifteeId,
-      claimTokenHash: hashToken(claimToken),
       drawnAt: new Date(),
     });
   } catch (error) {
-    await Participants.updateAsync(
-      { _id: participantId },
-      { $set: { hasDrawn: false } },
-    );
+    await Participants.updateAsync({ _id: participantId }, { $set: { hasDrawn: false } });
     throw error;
   }
 
   const giftee = participants.find((person) => person._id === gifteeId);
-  return { gifteeName: giftee.name, claimToken };
+  return { gifteeName: giftee.name };
 }
 
 Meteor.methods({
@@ -155,10 +153,21 @@ Meteor.methods({
     const assignment = await Assignments.findOneAsync({ partyId, participantId });
     if (!assignment && !participant.hasDrawn) throw new Meteor.Error("not-drawn");
     if (assignment) await Assignments.removeAsync({ _id: assignment._id });
+    await Participants.updateAsync({ _id: participantId }, { $set: { hasDrawn: false } });
+  },
+
+  async "parties.rotateAccessCode"(partyId, participantId) {
+    check(partyId, String);
+    check(participantId, String);
+    await requireOwnedParty(this.userId, partyId);
+    const participant = await Participants.findOneAsync({ _id: participantId, partyId });
+    if (!participant) throw new Meteor.Error("participant-not-found");
+    const accessToken = Random.secret();
     await Participants.updateAsync(
-      { _id: participantId },
-      { $set: { hasDrawn: false } },
+      { _id: participantId, partyId },
+      { $set: { accessTokenHash: hashToken(accessToken) } },
     );
+    return { accessToken };
   },
 
   async "parties.delete"(partyId) {
@@ -176,15 +185,21 @@ Meteor.methods({
     return insertParticipant(party, name);
   },
 
-  async "participants.draw"(shareToken, participantId) {
+  async "participants.unlock"(shareToken, participantId, accessToken) {
     check(shareToken, String);
     check(participantId, String);
+    check(accessToken, String);
     const party = await partyByToken(shareToken);
-    const participant = await Participants.findOneAsync({
-      _id: participantId,
-      partyId: party._id,
-    });
-    if (!participant) throw new Meteor.Error("participant-not-found");
+    const participant = await requireAccess(party, participantId, accessToken);
+    return { hasDrawn: Boolean(participant.hasDrawn) };
+  },
+
+  async "participants.draw"(shareToken, participantId, accessToken) {
+    check(shareToken, String);
+    check(participantId, String);
+    check(accessToken, String);
+    const party = await partyByToken(shareToken);
+    await requireAccess(party, participantId, accessToken);
     let lastError = null;
     for (let attempt = 0; attempt < 4; attempt += 1) {
       try {
@@ -198,20 +213,21 @@ Meteor.methods({
     throw lastError;
   },
 
-  async "participants.reveal"(shareToken, participantId, claimToken) {
+  async "participants.reveal"(shareToken, participantId, accessToken) {
     check(shareToken, String);
     check(participantId, String);
-    check(claimToken, String);
+    check(accessToken, String);
     const party = await partyByToken(shareToken);
+    await requireAccess(party, participantId, accessToken);
     const assignment = await Assignments.findOneAsync({
       partyId: party._id,
       participantId,
     });
     if (!assignment) throw new Meteor.Error("not-drawn");
-    if (!tokenMatches(claimToken.trim(), assignment.claimTokenHash)) {
-      throw new Meteor.Error("invalid-token");
-    }
-    const giftee = await Participants.findOneAsync({ _id: assignment.gifteeId });
+    const giftee = await Participants.findOneAsync({
+      _id: assignment.gifteeId,
+      partyId: party._id,
+    });
     if (!giftee) throw new Meteor.Error("participant-not-found");
     return { gifteeName: giftee.name };
   },

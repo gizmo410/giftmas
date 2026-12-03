@@ -1,5 +1,5 @@
-function claimKey(participantId) {
-  return `giftmas.claim.${participantId}`;
+function accessKey(participantId) {
+  return `giftmas.access.${participantId}`;
 }
 
 function lastKey(shareToken) {
@@ -18,16 +18,16 @@ function write(key, value) {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // Private browsing can reject storage. The recovery code is still on screen.
+    // Private browsing can reject storage. The code is still on screen.
   }
 }
 
-export function readClaim(participantId) {
-  return read(claimKey(participantId));
+export function readAccess(participantId) {
+  return read(accessKey(participantId));
 }
 
-export function writeClaim(participantId, token) {
-  write(claimKey(participantId), token);
+export function writeAccess(participantId, token) {
+  write(accessKey(participantId), token);
 }
 
 export function readLast(shareToken) {

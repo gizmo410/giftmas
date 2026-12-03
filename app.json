@@ -5,6 +5,9 @@
   "buildpacks": [
     {
       "url": "https://github.com/AdmitHub/meteor-buildpack-horse"
+    },
+    {
+      "url": "https://github.com/weibeld/heroku-buildpack-run.git#dd648d6988f490dc1d896ae12ea79a17a5753af7"
     }
   ],
   "formation": {

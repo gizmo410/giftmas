@@ -41,10 +41,7 @@ function drawEveryone(participantIds, random) {
 
 describe("pickGiftee", function () {
   it("returns null for a single person", function () {
-    assert.strictEqual(
-      pickGiftee({ participantIds: ["a"], assignments: [], drawerId: "a" }),
-      null,
-    );
+    assert.strictEqual(pickGiftee({ participantIds: ["a"], assignments: [], drawerId: "a" }), null);
   });
 
   it("returns null when the drawer is unknown", function () {

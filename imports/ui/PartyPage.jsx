@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
+import { cleanPersonName } from "/imports/api/validate";
 import { copyText } from "./copyText";
 import { messageFor } from "./errors";
 import { partyPath, partyUrl } from "./partyLink";
@@ -56,13 +57,7 @@ export const PartyPage = () => {
     );
   }
 
-  return (
-    <PartyEditor
-      party={party}
-      participants={participants}
-      onDeleted={() => navigate("/")}
-    />
-  );
+  return <PartyEditor party={party} participants={participants} onDeleted={() => navigate("/")} />;
 };
 
 const PartyEditor = ({ party, participants, onDeleted }) => {
@@ -70,7 +65,8 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [issued, setIssued] = useState(null);
   const link = partyUrl(party.shareToken);
 
   async function addPerson(event) {
@@ -78,8 +74,10 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
     setError(null);
     setPending(true);
     try {
-      await Meteor.callAsync("parties.addParticipant", party._id, name);
+      const result = await Meteor.callAsync("parties.addParticipant", party._id, name);
+      setIssued({ name: cleanPersonName(name), accessToken: result.accessToken });
       setName("");
+      setCopied("");
     } catch (caught) {
       setError(caught);
     } finally {
@@ -107,6 +105,18 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
     }
   }
 
+  async function rotateCode(person) {
+    if (!window.confirm(t("party.rotateConfirm", { name: person.name }))) return;
+    setError(null);
+    try {
+      const result = await Meteor.callAsync("parties.rotateAccessCode", party._id, person._id);
+      setIssued({ name: person.name, accessToken: result.accessToken });
+      setCopied("");
+    } catch (caught) {
+      setError(caught);
+    }
+  }
+
   async function deleteParty() {
     if (!window.confirm(t("party.deleteConfirm"))) return;
     setError(null);
@@ -118,11 +128,11 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
     }
   }
 
-  async function onCopy() {
-    const ok = await copyText(link);
+  async function onCopy(target, value) {
+    const ok = await copyText(value);
     if (!ok) return;
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+    setCopied(target);
+    window.setTimeout(() => setCopied(""), 2000);
   }
 
   return (
@@ -135,15 +145,39 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
         <h2>{t("party.shareTitle")}</h2>
         <p className="hint">{t("party.shareHelp")}</p>
         <div className="inline-form">
-          <input readOnly value={link} onFocus={(event) => event.target.select()} aria-label={t("party.shareTitle")} />
-          <button className="button button-pine" type="button" onClick={onCopy}>
-            {copied ? t("party.copied") : t("party.copy")}
+          <input
+            readOnly
+            value={link}
+            onFocus={(event) => event.target.select()}
+            aria-label={t("party.shareTitle")}
+          />
+          <button className="button button-pine" type="button" onClick={() => onCopy("link", link)}>
+            {copied === "link" ? t("party.copied") : t("party.copy")}
           </button>
         </div>
         <Link className="text-button" to={partyPath(party.shareToken)}>
           {t("party.openDraw")}
         </Link>
       </section>
+      {issued ? (
+        <section className="card form-card stack">
+          <h2>{t("party.codeTitle", { name: issued.name })}</h2>
+          <p className="hint">{t("party.codeHelp", { name: issued.name })}</p>
+          <p className="code-box">{issued.accessToken}</p>
+          <div className="inline-form">
+            <button
+              className="button button-pine"
+              type="button"
+              onClick={() => onCopy("code", issued.accessToken)}
+            >
+              {copied === "code" ? t("party.copied") : t("party.copyCode")}
+            </button>
+            <button className="button button-small" type="button" onClick={() => setIssued(null)}>
+              {t("party.dismissCode")}
+            </button>
+          </div>
+        </section>
+      ) : null}
       <form className="card form-card stack" onSubmit={addPerson} noValidate>
         <h2>{t("party.addPerson")}</h2>
         <div className="inline-form">
@@ -176,12 +210,27 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
                 <p className="hint">{person.hasDrawn ? t("party.drawn") : t("party.waiting")}</p>
               </div>
               <div className="person-actions">
+                <button
+                  className="button button-small"
+                  type="button"
+                  onClick={() => rotateCode(person)}
+                >
+                  {t("party.newCode")}
+                </button>
                 {person.hasDrawn ? (
-                  <button className="button button-small" type="button" onClick={() => resetDraw(person)}>
+                  <button
+                    className="button button-small"
+                    type="button"
+                    onClick={() => resetDraw(person)}
+                  >
                     {t("party.reset")}
                   </button>
                 ) : (
-                  <button className="button button-small" type="button" onClick={() => removePerson(person)}>
+                  <button
+                    className="button button-small"
+                    type="button"
+                    onClick={() => removePerson(person)}
+                  >
                     {t("party.remove")}
                   </button>
                 )}

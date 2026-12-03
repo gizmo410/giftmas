@@ -1,4 +1,5 @@
 node_modules/
+.eslintcache
 
 # Local environment files. Meteor does not load these; do not commit connection strings.
 atlas-credentials.env
@@ -11,6 +12,8 @@ _build
 */build-assets
 */build-chunks
 .rsdoctor
+.meteor/heroku_build
+bundle
 
 # Meteor Modern-Tools build context directories
 */build-assets*

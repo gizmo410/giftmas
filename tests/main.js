@@ -1,21 +1,10 @@
-import assert from "assert";
-import "../imports/api/draw.tests.js";
+import { Meteor } from "meteor/meteor";
 
-describe("giftmas", function () {
-  it("package.json has correct name", async function () {
-    const { name } = await import("../package.json");
-    assert.strictEqual(name, "giftmas");
-  });
-
-  if (Meteor.isClient) {
-    it("client is not server", function () {
-      assert.strictEqual(Meteor.isServer, false);
-    });
+if (Meteor.isServer) {
+  // The full-app test runner does not execute the Rspack server bundle's
+  // Meteor.methods calls. Load the server entry in this process when needed.
+  if (!Meteor.server.method_handlers["parties.create"]) {
+    require("/server/main");
   }
-
-  if (Meteor.isServer) {
-    it("server is not client", function () {
-      assert.strictEqual(Meteor.isClient, false);
-    });
-  }
-});
+  require("./methods.tests.js");
+}
