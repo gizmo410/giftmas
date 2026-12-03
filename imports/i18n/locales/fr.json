@@ -1,0 +1,111 @@
+{
+  "app": {
+    "title": "Giftmas",
+    "tagline": "Un Secret Santa chaleureux pour les gens que vous aimez"
+  },
+  "language": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français",
+    "nl": "Nederlands"
+  },
+  "nav": {
+    "home": "Accueil",
+    "logout": "Se déconnecter",
+    "loggedIn": "Connecté en tant que {{email}}"
+  },
+  "common": {
+    "loading": "Chargement…"
+  },
+  "home": {
+    "heroTitle": "Tirez un nom. Gardez le secret.",
+    "heroText": "Créez une fête de Noël, partagez un seul lien, et chacun découvre qui il va surprendre.",
+    "createTitle": "Vos fêtes",
+    "partyName": "Nom de la fête",
+    "partyNamePlaceholder": "Noël en famille",
+    "createParty": "Créer la fête",
+    "creating": "Création…",
+    "noParties": "Aucune fête pour le moment. Créez la première et invitez les vôtres.",
+    "summary": "{{drawn}} / {{total}} ont tiré",
+    "participantHint": "Vous êtes invité ? Ouvrez le lien reçu. Aucun compte n'est nécessaire.",
+    "loginTitle": "Connexion organisateur",
+    "registerTitle": "Créer un compte organisateur",
+    "showLogin": "J'ai déjà un compte",
+    "showRegister": "Créer un compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "login": "Se connecter",
+    "register": "Créer le compte",
+    "loggingIn": "Vérification du compte…",
+    "working": "Un instant…"
+  },
+  "party": {
+    "shareTitle": "Partagez ce lien",
+    "shareHelp": "Toute personne avec le lien peut choisir son nom et tirer. Elle ne voit que son propre résultat.",
+    "copy": "Copier le lien",
+    "copied": "Copié",
+    "openDraw": "Ouvrir la page du tirage",
+    "addPerson": "Ajouter quelqu'un",
+    "namePlaceholder": "Nom",
+    "add": "Ajouter",
+    "people": "Personnes",
+    "nobody": "Personne pour l'instant. Ajoutez des noms, ou laissez chacun s'ajouter depuis le lien.",
+    "drawn": "A tiré",
+    "waiting": "N'a pas encore tiré",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer {{name}} de la fête ?",
+    "reset": "Effacer le tirage",
+    "resetConfirm": "Effacer le tirage de {{name}} ? Le résultat reste secret, et cette personne pourra tirer à nouveau.",
+    "deleteParty": "Supprimer la fête",
+    "deleteConfirm": "Supprimer cette fête et tous les noms ?",
+    "back": "Toutes les fêtes",
+    "notFound": "Cette fête est introuvable.",
+    "needLogin": "Connectez-vous pour gérer une fête.",
+    "loginLink": "Aller à la connexion"
+  },
+  "join": {
+    "loading": "On allume le sapin…",
+    "notFound": "Ce lien d'invitation ne correspond à aucune fête.",
+    "intro": "Choisissez votre nom, ou ajoutez-le s'il n'est pas encore dans la liste. Vous seul verrez la personne tirée.",
+    "addSelf": "Je ne suis pas dans la liste",
+    "yourName": "Votre nom",
+    "join": "M'ajouter",
+    "youAre": "Vous êtes {{name}}",
+    "change": "Choisir quelqu'un d'autre",
+    "draw": "Tirer un nom",
+    "drawing": "Tirage…",
+    "resultTitle": "Votre personne",
+    "resultText": "Vous offrez un cadeau à",
+    "keepSecret": "Gardez cela pour vous.",
+    "codeTitle": "Votre code de récupération",
+    "codeHelp": "Conservez ce code pour revoir votre personne sur un autre téléphone. Celui-ci s'en souviendra.",
+    "copyCode": "Copier le code",
+    "alreadyDrawn": "{{name}} a déjà tiré.",
+    "enterCode": "Code de récupération",
+    "showResult": "Afficher ma personne",
+    "drawnBadge": "Tiré",
+    "waitingBadge": "Pas encore",
+    "pickPrompt": "Touchez votre nom"
+  },
+  "errors": {
+    "not-authorized": "Vous devez être connecté pour faire cela.",
+    "party-not-found": "Cette fête est introuvable.",
+    "name-required": "Indiquez un nom.",
+    "name-taken": "Ce nom est déjà dans la liste.",
+    "party-name-required": "Donnez un nom à la fête (60 caractères maximum).",
+    "participant-not-found": "Cette personne n'est pas dans la liste.",
+    "already-drawn": "Cette personne a déjà tiré.",
+    "not-drawn": "Cette personne n'a pas encore tiré.",
+    "draw-blocked": "Un tirage équitable n'est pas encore possible. Attendez qu'une autre personne rejoigne la fête, pour que personne ne soit laissé avec son propre nom.",
+    "invalid-token": "Ce code de récupération ne correspond pas.",
+    "in-draw": "Cette personne fait déjà partie d'une attribution. Effacez les tirages avant de la retirer.",
+    "invalid-login": "E-mail ou mot de passe incorrect.",
+    "account-exists": "Un compte existe déjà avec cet e-mail.",
+    "weak-password": "Utilisez un mot de passe d'au moins 8 caractères.",
+    "invalid-email": "Indiquez une adresse e-mail valide.",
+    "generic": "Une erreur s'est produite. Réessayez."
+  },
+  "footer": {
+    "note": "Partagez le lien, pas la liste."
+  }
+}

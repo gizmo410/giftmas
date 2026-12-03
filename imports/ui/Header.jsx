@@ -1,14 +1,37 @@
-import MeteorLogo from "./meteor-logo.svg";
+import { Meteor } from "meteor/meteor";
+import { useTracker } from "meteor/react-meteor-data";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { GiftMark } from "./GiftMark";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export const Header = () => {
+  const { t } = useTranslation();
+  const userId = useTracker(() => Meteor.userId());
+
   return (
-    <div className="header">
-      <nav className="nav container">
-        <div className="logo-container">
-          <MeteorLogo className="logo" />
+    <header className="header">
+      <div className="garland" aria-hidden="true" />
+      <div className="nav container">
+        <Link className="brand" to="/" aria-label={t("nav.home")}>
+          <GiftMark className="brand-mark" />
+          <span className="brand-name">Giftmas</span>
+        </Link>
+        <div className="nav-tools">
+          <LanguageSwitcher />
+          {userId ? (
+            <button
+              type="button"
+              className="button button-small"
+              onClick={() => {
+                void Meteor.logoutAsync();
+              }}
+            >
+              {t("nav.logout")}
+            </button>
+          ) : null}
         </div>
-        <h1 className="page-title">Welcome to Meteor!</h1>
-      </nav>
-    </div>
+      </div>
+    </header>
   );
 };

@@ -1,0 +1,111 @@
+{
+  "app": {
+    "title": "Giftmas",
+    "tagline": "Een warme Secret Santa voor de mensen van wie je houdt"
+  },
+  "language": {
+    "label": "Taal",
+    "en": "English",
+    "fr": "Français",
+    "nl": "Nederlands"
+  },
+  "nav": {
+    "home": "Home",
+    "logout": "Afmelden",
+    "loggedIn": "Aangemeld als {{email}}"
+  },
+  "common": {
+    "loading": "Laden…"
+  },
+  "home": {
+    "heroTitle": "Trek een naam. Houd het geheim.",
+    "heroText": "Maak een kerstfeest, deel één link, en iedereen ontdekt wie hij of zij mag verrassen.",
+    "createTitle": "Jouw feesten",
+    "partyName": "Naam van het feest",
+    "partyNamePlaceholder": "Kerst bij de familie",
+    "createParty": "Feest maken",
+    "creating": "Feest maken…",
+    "noParties": "Nog geen feesten. Maak het eerste en nodig je mensen uit.",
+    "summary": "{{drawn}} / {{total}} hebben getrokken",
+    "participantHint": "Uitgenodigd? Open de link die je kreeg. Je hebt geen account nodig.",
+    "loginTitle": "Aanmelden als organisator",
+    "registerTitle": "Account voor organisatoren",
+    "showLogin": "Ik heb al een account",
+    "showRegister": "Account maken",
+    "email": "E-mail",
+    "password": "Wachtwoord",
+    "login": "Aanmelden",
+    "register": "Account maken",
+    "loggingIn": "Je account wordt gecontroleerd…",
+    "working": "Even geduld…"
+  },
+  "party": {
+    "shareTitle": "Deel deze link",
+    "shareHelp": "Iedereen met de link kan een naam kiezen en zelf trekken. Ze zien alleen hun eigen resultaat.",
+    "copy": "Link kopiëren",
+    "copied": "Gekopieerd",
+    "openDraw": "Naar de trekking",
+    "addPerson": "Iemand toevoegen",
+    "namePlaceholder": "Naam",
+    "add": "Toevoegen",
+    "people": "Mensen",
+    "nobody": "Nog niemand. Voeg namen toe, of laat mensen zichzelf toevoegen via de link.",
+    "drawn": "Heeft getrokken",
+    "waiting": "Moet nog trekken",
+    "remove": "Verwijderen",
+    "removeConfirm": "{{name}} uit het feest verwijderen?",
+    "reset": "Trekking wissen",
+    "resetConfirm": "De trekking van {{name}} wissen? Het resultaat blijft geheim, en die persoon kan opnieuw trekken.",
+    "deleteParty": "Feest verwijderen",
+    "deleteConfirm": "Dit feest en alle namen verwijderen?",
+    "back": "Alle feesten",
+    "notFound": "Dit feest is niet gevonden.",
+    "needLogin": "Meld je aan om een feest te beheren.",
+    "loginLink": "Naar aanmelden"
+  },
+  "join": {
+    "loading": "De boom wordt aangestoken…",
+    "notFound": "Deze uitnodiging hoort bij geen enkel feest.",
+    "intro": "Kies je naam, of voeg ze toe als je er nog niet bij staat. Alleen jij ziet wie je trekt.",
+    "addSelf": "Ik sta er niet bij",
+    "yourName": "Je naam",
+    "join": "Voeg mij toe",
+    "youAre": "Jij bent {{name}}",
+    "change": "Iemand anders kiezen",
+    "draw": "Trek een naam",
+    "drawing": "Bezig met trekken…",
+    "resultTitle": "Jouw persoon",
+    "resultText": "Jij geeft een cadeau aan",
+    "keepSecret": "Houd dit voor jezelf.",
+    "codeTitle": "Je herstelcode",
+    "codeHelp": "Bewaar deze code om je persoon op een andere telefoon opnieuw te zien. Deze telefoon onthoudt hem.",
+    "copyCode": "Code kopiëren",
+    "alreadyDrawn": "{{name}} heeft al getrokken.",
+    "enterCode": "Herstelcode",
+    "showResult": "Toon mijn persoon",
+    "drawnBadge": "Getrokken",
+    "waitingBadge": "Nog niet",
+    "pickPrompt": "Tik op je naam"
+  },
+  "errors": {
+    "not-authorized": "Je moet aangemeld zijn om dat te doen.",
+    "party-not-found": "Dat feest is niet gevonden.",
+    "name-required": "Vul een naam in.",
+    "name-taken": "Die naam staat al op de lijst.",
+    "party-name-required": "Geef het feest een naam van hoogstens 60 tekens.",
+    "participant-not-found": "Die persoon staat niet op de lijst.",
+    "already-drawn": "Deze persoon heeft al getrokken.",
+    "not-drawn": "Deze persoon heeft nog niet getrokken.",
+    "draw-blocked": "Een eerlijke trekking is nog niet mogelijk. Wacht tot er iemand bij komt, zodat niemand zichzelf trekt.",
+    "invalid-token": "Die herstelcode klopt niet.",
+    "in-draw": "Deze persoon hoort al bij een cadeau-indeling. Wis eerst de trekkingen voor je iemand verwijdert.",
+    "invalid-login": "E-mail of wachtwoord is onjuist.",
+    "account-exists": "Er bestaat al een account met dat e-mailadres.",
+    "weak-password": "Gebruik een wachtwoord van minstens 8 tekens.",
+    "invalid-email": "Vul een geldig e-mailadres in.",
+    "generic": "Er ging iets mis. Probeer het opnieuw."
+  },
+  "footer": {
+    "note": "Deel de link, niet de lijst."
+  }
+}

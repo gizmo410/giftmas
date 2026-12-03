@@ -1,0 +1,198 @@
+import { Accounts } from "meteor/accounts-base";
+import { Meteor } from "meteor/meteor";
+import { useFind, useSubscribe, useTracker } from "meteor/react-meteor-data";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate } from "react-router-dom";
+import { Participants } from "/imports/api/participants";
+import { Parties } from "/imports/api/parties";
+import { cleanEmail, isEmail } from "/imports/api/validate";
+import { messageFor } from "./errors";
+
+export const HomePage = () => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const userId = useTracker(() => Meteor.userId());
+  const email = useTracker(() => Meteor.user()?.emails?.[0]?.address || "");
+  const loggingIn = useTracker(() => Meteor.loggingIn());
+  const isLoading = useSubscribe(userId ? "parties.mine" : undefined);
+  const parties = useFind(() => Parties.find({}, { sort: { createdAt: -1 } }));
+  const participants = useFind(() => Participants.find({}));
+
+  if (loggingIn) {
+    return <p className="status">{t("home.loggingIn")}</p>;
+  }
+
+  return (
+    <div className="stack">
+      <section className={userId ? "hero hero-compact" : "hero"}>
+        <p className="eyebrow">{t("app.tagline")}</p>
+        <h1>{t("home.heroTitle")}</h1>
+        {userId ? null : <p className="lede">{t("home.heroText")}</p>}
+        {userId ? null : <p className="hint">{t("home.participantHint")}</p>}
+      </section>
+      {userId ? (
+        <PartyManager
+          email={email}
+          loading={Boolean(isLoading && isLoading())}
+          navigate={navigate}
+          participants={participants}
+          parties={parties}
+        />
+      ) : (
+        <AuthCard />
+      )}
+    </div>
+  );
+};
+
+const PartyManager = ({ email, loading, navigate, participants, parties }) => {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+
+  async function onCreate(event) {
+    event.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      const partyId = await Meteor.callAsync("parties.create", name);
+      setName("");
+      navigate(`/party/${partyId}`);
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="stack">
+      {email ? <p className="hint">{t("nav.loggedIn", { email })}</p> : null}
+      <h2>{t("home.createTitle")}</h2>
+      <form className="card form-card stack" onSubmit={onCreate} noValidate>
+        <label className="field">
+          <span>{t("home.partyName")}</span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t("home.partyNamePlaceholder")}
+            maxLength={60}
+            required
+          />
+        </label>
+        {error ? (
+          <p className="form-error" role="alert">
+            {messageFor(error, t)}
+          </p>
+        ) : null}
+        <button className="button" type="submit" disabled={pending}>
+          {pending ? t("home.creating") : t("home.createParty")}
+        </button>
+      </form>
+      {loading ? <p className="status">{t("common.loading")}</p> : null}
+      {!loading && parties.length === 0 ? <p className="hint">{t("home.noParties")}</p> : null}
+      {parties.length > 0 ? (
+        <ul className="party-list">
+          {parties.map((party) => {
+            const people = participants.filter((person) => person.partyId === party._id);
+            const drawn = people.filter((person) => person.hasDrawn).length;
+            return (
+              <li key={party._id}>
+                <Link className="party-card" to={`/party/${party._id}`}>
+                  <span className="party-card-name">{party.name}</span>
+                  <span className="party-card-meta">
+                    {t("home.summary", { drawn, total: people.length })}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
+  );
+};
+
+const AuthCard = () => {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState("register");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+  const isRegister = mode === "register";
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    setError(null);
+    const cleaned = cleanEmail(email);
+    if (!isEmail(cleaned)) {
+      setError({ error: "invalid-email" });
+      return;
+    }
+    if (isRegister && password.length < 8) {
+      setError({ error: "weak-password" });
+      return;
+    }
+    setPending(true);
+    try {
+      if (isRegister) {
+        await Accounts.createUserAsync({ email: cleaned, password });
+      } else {
+        await Meteor.loginWithPasswordAsync(cleaned, password);
+      }
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className="card form-card auth-card">
+      <h2>{isRegister ? t("home.registerTitle") : t("home.loginTitle")}</h2>
+      <form className="stack" onSubmit={onSubmit} noValidate>
+        <label className="field">
+          <span>{t("home.email")}</span>
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        <label className="field">
+          <span>{t("home.password")}</span>
+          <input
+            type="password"
+            autoComplete={isRegister ? "new-password" : "current-password"}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+        </label>
+        {error ? (
+          <p className="form-error" role="alert">
+            {messageFor(error, t)}
+          </p>
+        ) : null}
+        <button className="button" type="submit" disabled={pending}>
+          {pending ? t("home.working") : isRegister ? t("home.register") : t("home.login")}
+        </button>
+      </form>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() => {
+          setMode(isRegister ? "login" : "register");
+          setError(null);
+        }}
+      >
+        {isRegister ? t("home.showLogin") : t("home.showRegister")}
+      </button>
+    </section>
+  );
+};

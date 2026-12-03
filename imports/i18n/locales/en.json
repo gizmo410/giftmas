@@ -1,0 +1,111 @@
+{
+  "app": {
+    "title": "Giftmas",
+    "tagline": "A warm Secret Santa for the people you love"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français",
+    "nl": "Nederlands"
+  },
+  "nav": {
+    "home": "Home",
+    "logout": "Log out",
+    "loggedIn": "Signed in as {{email}}"
+  },
+  "common": {
+    "loading": "Loading…"
+  },
+  "home": {
+    "heroTitle": "Draw a name. Keep it secret.",
+    "heroText": "Create a Christmas party, share one link, and let everyone discover who they will surprise.",
+    "createTitle": "Your parties",
+    "partyName": "Party name",
+    "partyNamePlaceholder": "Christmas at home",
+    "createParty": "Create party",
+    "creating": "Creating…",
+    "noParties": "No parties yet. Create the first one and invite your people.",
+    "summary": "{{drawn}} / {{total}} have drawn",
+    "participantHint": "Were you invited? Open the link you received. You do not need an account.",
+    "loginTitle": "Organiser sign in",
+    "registerTitle": "Create an organiser account",
+    "showLogin": "I already have an account",
+    "showRegister": "Create an account",
+    "email": "Email",
+    "password": "Password",
+    "login": "Log in",
+    "register": "Create account",
+    "loggingIn": "Checking your account…",
+    "working": "One moment…"
+  },
+  "party": {
+    "shareTitle": "Share this link",
+    "shareHelp": "Anyone with the link can choose a name and draw. They only see their own result.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "openDraw": "Open the draw page",
+    "addPerson": "Add someone",
+    "namePlaceholder": "Name",
+    "add": "Add",
+    "people": "People",
+    "nobody": "Nobody yet. Add the people you already know, or let them add themselves from the link.",
+    "drawn": "Has drawn",
+    "waiting": "Waiting to draw",
+    "remove": "Remove",
+    "removeConfirm": "Remove {{name}} from the party?",
+    "reset": "Reset draw",
+    "resetConfirm": "Reset the draw for {{name}}? The result stays secret, and they can draw again.",
+    "deleteParty": "Delete party",
+    "deleteConfirm": "Delete this party and every name in it?",
+    "back": "All parties",
+    "notFound": "This party could not be found.",
+    "needLogin": "Log in to manage a party.",
+    "loginLink": "Go to sign in"
+  },
+  "join": {
+    "loading": "Lighting the tree…",
+    "notFound": "This invitation link does not match a party.",
+    "intro": "Choose your name, or add it if you are not on the list yet. Only you will see who you draw.",
+    "addSelf": "I am not on the list",
+    "yourName": "Your name",
+    "join": "Add me",
+    "youAre": "You are {{name}}",
+    "change": "Choose someone else",
+    "draw": "Draw a name",
+    "drawing": "Drawing…",
+    "resultTitle": "Your person",
+    "resultText": "You are giving a gift to",
+    "keepSecret": "Keep this to yourself.",
+    "codeTitle": "Your recovery code",
+    "codeHelp": "Save this code if you want to see your person again on another phone. This phone will remember it.",
+    "copyCode": "Copy code",
+    "alreadyDrawn": "{{name}} has already drawn.",
+    "enterCode": "Recovery code",
+    "showResult": "Show my person",
+    "drawnBadge": "Drawn",
+    "waitingBadge": "Not yet",
+    "pickPrompt": "Tap your name"
+  },
+  "errors": {
+    "not-authorized": "You need to be logged in to do that.",
+    "party-not-found": "That party could not be found.",
+    "name-required": "Please enter a name.",
+    "name-taken": "That name is already on the list.",
+    "party-name-required": "Please give the party a name of 60 characters or fewer.",
+    "participant-not-found": "That person is not on the list.",
+    "already-drawn": "This person has already drawn.",
+    "not-drawn": "This person has not drawn yet.",
+    "draw-blocked": "A fair draw is not possible yet. Wait until someone else joins so nobody is left with their own name.",
+    "invalid-token": "That recovery code does not match.",
+    "in-draw": "This person is already part of a gift assignment. Reset the draws before removing them.",
+    "invalid-login": "Email or password is incorrect.",
+    "account-exists": "An account with that email already exists.",
+    "weak-password": "Use a password of at least 8 characters.",
+    "invalid-email": "Enter a valid email address.",
+    "generic": "Something went wrong. Please try again."
+  },
+  "footer": {
+    "note": "Pass the link, not the list."
+  }
+}

@@ -1,0 +1,198 @@
+import { Meteor } from "meteor/meteor";
+import { useFind, useSubscribe, useTracker } from "meteor/react-meteor-data";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Participants } from "/imports/api/participants";
+import { Parties } from "/imports/api/parties";
+import { copyText } from "./copyText";
+import { messageFor } from "./errors";
+import { partyPath, partyUrl } from "./partyLink";
+
+export const PartyPage = () => {
+  const { t } = useTranslation();
+  const { partyId } = useParams();
+  const navigate = useNavigate();
+  const userId = useTracker(() => Meteor.userId());
+  const loggingIn = useTracker(() => Meteor.loggingIn());
+  const isLoading = useSubscribe(userId ? "parties.mine" : undefined);
+  const parties = useFind(() => Parties.find({ _id: partyId }), [partyId]);
+  const participants = useFind(
+    () => Participants.find({ partyId }, { sort: { createdAt: 1, name: 1 } }),
+    [partyId],
+  );
+  const party = parties[0];
+
+  useEffect(() => {
+    if (!party?.name) return undefined;
+    const previous = document.title;
+    document.title = `${party.name} · ${t("app.title")}`;
+    return () => {
+      document.title = previous;
+    };
+  }, [party?.name, t]);
+
+  if (loggingIn || (userId && isLoading())) {
+    return <p className="status">{t("common.loading")}</p>;
+  }
+  if (!userId) {
+    return (
+      <section className="card empty-card">
+        <p>{t("party.needLogin")}</p>
+        <Link className="button" to="/">
+          {t("party.loginLink")}
+        </Link>
+      </section>
+    );
+  }
+  if (!party) {
+    return (
+      <section className="card empty-card">
+        <p>{t("party.notFound")}</p>
+        <Link className="text-button" to="/">
+          {t("party.back")}
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <PartyEditor
+      party={party}
+      participants={participants}
+      onDeleted={() => navigate("/")}
+    />
+  );
+};
+
+const PartyEditor = ({ party, participants, onDeleted }) => {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const link = partyUrl(party.shareToken);
+
+  async function addPerson(event) {
+    event.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      await Meteor.callAsync("parties.addParticipant", party._id, name);
+      setName("");
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function removePerson(person) {
+    if (!window.confirm(t("party.removeConfirm", { name: person.name }))) return;
+    setError(null);
+    try {
+      await Meteor.callAsync("parties.removeParticipant", party._id, person._id);
+    } catch (caught) {
+      setError(caught);
+    }
+  }
+
+  async function resetDraw(person) {
+    if (!window.confirm(t("party.resetConfirm", { name: person.name }))) return;
+    setError(null);
+    try {
+      await Meteor.callAsync("parties.resetDraw", party._id, person._id);
+    } catch (caught) {
+      setError(caught);
+    }
+  }
+
+  async function deleteParty() {
+    if (!window.confirm(t("party.deleteConfirm"))) return;
+    setError(null);
+    try {
+      await Meteor.callAsync("parties.delete", party._id);
+      onDeleted();
+    } catch (caught) {
+      setError(caught);
+    }
+  }
+
+  async function onCopy() {
+    const ok = await copyText(link);
+    if (!ok) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div className="party-wrap stack">
+      <Link className="text-button" to="/">
+        {t("party.back")}
+      </Link>
+      <h1>{party.name}</h1>
+      <section className="card form-card stack">
+        <h2>{t("party.shareTitle")}</h2>
+        <p className="hint">{t("party.shareHelp")}</p>
+        <div className="inline-form">
+          <input readOnly value={link} onFocus={(event) => event.target.select()} aria-label={t("party.shareTitle")} />
+          <button className="button button-pine" type="button" onClick={onCopy}>
+            {copied ? t("party.copied") : t("party.copy")}
+          </button>
+        </div>
+        <Link className="text-button" to={partyPath(party.shareToken)}>
+          {t("party.openDraw")}
+        </Link>
+      </section>
+      <form className="card form-card stack" onSubmit={addPerson} noValidate>
+        <h2>{t("party.addPerson")}</h2>
+        <div className="inline-form">
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t("party.namePlaceholder")}
+            aria-label={t("party.addPerson")}
+            maxLength={40}
+            required
+          />
+          <button className="button" type="submit" disabled={pending}>
+            {t("party.add")}
+          </button>
+        </div>
+      </form>
+      {error ? (
+        <p className="form-error" role="alert">
+          {messageFor(error, t)}
+        </p>
+      ) : null}
+      <section className="stack">
+        <h2>{t("party.people")}</h2>
+        {participants.length === 0 ? <p className="hint">{t("party.nobody")}</p> : null}
+        <ul className="person-list">
+          {participants.map((person) => (
+            <li className="person-row card" key={person._id}>
+              <div>
+                <p className="person-name">{person.name}</p>
+                <p className="hint">{person.hasDrawn ? t("party.drawn") : t("party.waiting")}</p>
+              </div>
+              <div className="person-actions">
+                {person.hasDrawn ? (
+                  <button className="button button-small" type="button" onClick={() => resetDraw(person)}>
+                    {t("party.reset")}
+                  </button>
+                ) : (
+                  <button className="button button-small" type="button" onClick={() => removePerson(person)}>
+                    {t("party.remove")}
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <button className="button button-danger" type="button" onClick={deleteParty}>
+        {t("party.deleteParty")}
+      </button>
+    </div>
+  );
+};

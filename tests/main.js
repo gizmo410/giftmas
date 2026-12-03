@@ -1,4 +1,5 @@
 import assert from "assert";
+import "../imports/api/draw.tests.js";
 
 describe("giftmas", function () {
   it("package.json has correct name", async function () {
