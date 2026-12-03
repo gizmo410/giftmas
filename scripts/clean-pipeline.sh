@@ -14,8 +14,9 @@ if [ "${GIFTMAS_SLUG_CLEANUP:-}" = "1" ]; then
   echo "Removing source, dependencies, and build caches from the slug."
   find . -mindepth 1 -maxdepth 1 ! -name .meteor ! -name .profile.d -exec rm -rf {} +
   find .meteor -mindepth 1 -maxdepth 1 ! -name heroku_build -exec rm -rf {} +
+  # Meteor's server boot reads the package source maps. Leave *.map in place.
   find .meteor/heroku_build/app -type f \
-    \( -name "*.map" -o -name "README.md" -o -name "LICENSE" -o -name "CHANGELOG.md" \) \
+    \( -name "README.md" -o -name "LICENSE" -o -name "CHANGELOG.md" \) \
     -delete
   exit 0
 fi
