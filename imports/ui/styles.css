@@ -273,6 +273,10 @@ a {
   width: min(100%, 28rem);
 }
 
+.auth-card > .text-button {
+  margin-top: 0.85rem;
+}
+
 .field {
   display: flex;
   flex-direction: column;
