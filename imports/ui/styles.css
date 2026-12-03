@@ -44,6 +44,7 @@ h1,
 h2,
 .brand-name,
 .giftee,
+.celebration-name,
 .party-card-name {
   font-family: var(--font-display);
   font-weight: 560;
@@ -455,6 +456,15 @@ a.button:hover {
   gap: 0.75rem;
 }
 
+.draw-panel:focus {
+  outline: none;
+}
+
+.draw-panel:focus-visible {
+  outline: 3px solid rgba(196, 161, 90, 0.85);
+  outline-offset: 3px;
+}
+
 .person-row {
   display: flex;
   flex-wrap: wrap;
@@ -565,6 +575,121 @@ a.button:hover {
   }
 }
 
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.celebration-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(44, 24, 16, 0.46);
+  animation: celebration-fade 220ms ease;
+}
+
+.celebration-burst {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.celebration-piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation-name: celebration-burst;
+  animation-duration: 900ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+
+.celebration-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(32rem, 100%);
+  padding: 1.7rem 1.5rem 1.35rem;
+  border-radius: 1.4rem;
+  color: #fffaf3;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(196, 161, 90, 0.5), transparent 42%), var(--color-pine);
+  box-shadow: 0 24px 60px rgba(44, 24, 16, 0.28);
+  animation: pop-out 560ms cubic-bezier(0.16, 0.84, 0.3, 1.15);
+}
+
+.celebration-card .result-kicker {
+  color: #f3e2b8;
+}
+
+.celebration-name {
+  font-size: clamp(3rem, 12vw, 5rem);
+  overflow-wrap: anywhere;
+  animation: pop-out 480ms 90ms both;
+}
+
+.celebration-close {
+  align-self: stretch;
+  margin-top: 0.45rem;
+  background: #fffaf3;
+  color: var(--color-pine);
+}
+
+.celebration-close:hover {
+  background: #fff;
+  color: var(--color-pine-hover);
+}
+
+@keyframes celebration-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-out {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes celebration-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--spin)) scale(1);
+  }
+}
+
 @media (max-width: 420px) {
   .brand-name {
     font-size: 1.25rem;
@@ -589,11 +714,15 @@ a.button:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snow {
+  .snow,
+  .celebration-burst {
     display: none;
   }
 
-  .reveal {
+  .reveal,
+  .celebration-card,
+  .celebration-name,
+  .celebration-backdrop {
     animation: none;
   }
 }
