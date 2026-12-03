@@ -7,6 +7,7 @@ import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
 import { readAccess, readLast, writeAccess, writeLast } from "./claimStorage";
 import { copyText } from "./copyText";
+import { DrawCelebration } from "./DrawCelebration";
 import { messageFor } from "./errors";
 
 export const JoinPage = () => {
@@ -56,7 +57,9 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [celebration, setCelebration] = useState(null);
   const autoSelected = useRef(false);
+  const panelRef = useRef(null);
   const selected = participants.find((person) => person._id === selectedId) || null;
 
   const verify = useCallback(
@@ -86,6 +89,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
         setUnlocked(false);
         setAccessToken("");
         setGifteeName(null);
+        setCelebration(null);
         setError(caught);
       } finally {
         setPending(false);
@@ -112,6 +116,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
     setCodeInput("");
     setCopied(false);
     setGifteeName(null);
+    setCelebration(null);
     setFreshCode("");
     setUnlocked(false);
     const stored = readAccess(person._id);
@@ -122,6 +127,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   function clearSelection() {
     setSelectedId(null);
     setGifteeName(null);
+    setCelebration(null);
     setAccessToken("");
     setUnlocked(false);
     setFreshCode("");
@@ -139,6 +145,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
       setName("");
       setSelectedId(result.participantId);
       setGifteeName(null);
+      setCelebration(null);
       setAccessToken(result.accessToken);
       setUnlocked(true);
       setFreshCode(result.accessToken);
@@ -167,6 +174,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
         accessToken,
       );
       setGifteeName(result.gifteeName);
+      setCelebration(result.gifteeName);
     } catch (caught) {
       setError(caught);
     } finally {
@@ -216,7 +224,7 @@ const DrawRoom = ({ party, participants, shareToken }) => {
         </section>
       ) : null}
       {selected ? (
-        <section className="card draw-panel stack">
+        <section ref={panelRef} className="card draw-panel stack" tabIndex={-1}>
           <h2>{t("join.youAre", { name: selected.name })}</h2>
           {gifteeName ? (
             <div className="result-card reveal" role="status">
@@ -284,6 +292,13 @@ const DrawRoom = ({ party, participants, shareToken }) => {
           </button>
         </form>
       )}
+      {celebration ? (
+        <DrawCelebration
+          name={celebration}
+          onClose={() => setCelebration(null)}
+          returnFocusRef={panelRef}
+        />
+      ) : null}
       {error ? (
         <p className="form-error" role="alert">
           {messageFor(error, t)}
