@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { authModeFromSearch } from "./authMode";
 import { GiftMark } from "./GiftMark";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { mainNavLinks } from "./mainNav";
 
 export const Header = () => {
   const { t } = useTranslation();
@@ -12,6 +13,7 @@ export const Header = () => {
   const { pathname, search } = useLocation();
   const userId = useTracker(() => Meteor.userId());
   const loggingIn = useTracker(() => Meteor.loggingIn());
+  const links = mainNavLinks({ loggedIn: Boolean(userId), pathname });
 
   function onLoginClick(event) {
     if (pathname === "/" && authModeFromSearch(search) === "login") {
@@ -28,13 +30,22 @@ export const Header = () => {
           <GiftMark className="brand-mark" />
           <span className="brand-name">Giftmas</span>
         </Link>
+        {links.length ? (
+          <nav className="nav-links" aria-label={t("nav.main")}>
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                className="nav-link"
+                to={link.to}
+                aria-current={link.current ? "page" : undefined}
+              >
+                {t(link.labelKey)}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <div className="nav-tools">
           <LanguageSwitcher />
-          {userId ? (
-            <Link className="nav-link" to="/wishlist">
-              {t("nav.wishlist")}
-            </Link>
-          ) : null}
           {userId ? (
             <button
               type="button"

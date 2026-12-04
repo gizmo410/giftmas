@@ -11,6 +11,8 @@
   },
   "nav": {
     "home": "Home",
+    "main": "Main",
+    "parties": "Parties",
     "login": "Log in",
     "wishlist": "Wishlist",
     "logout": "Log out",

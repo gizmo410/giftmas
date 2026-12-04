@@ -11,6 +11,8 @@
   },
   "nav": {
     "home": "Home",
+    "main": "Hoofdmenu",
+    "parties": "Feesten",
     "login": "Aanmelden",
     "wishlist": "Verlanglijst",
     "logout": "Afmelden",

@@ -11,6 +11,8 @@
   },
   "nav": {
     "home": "Accueil",
+    "main": "Principal",
+    "parties": "Fêtes",
     "login": "Se connecter",
     "wishlist": "Liste de souhaits",
     "logout": "Se déconnecter",
