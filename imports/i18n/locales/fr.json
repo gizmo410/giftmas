@@ -19,6 +19,7 @@
   },
   "home": {
     "heroTitle": "Tirez un nom. Gardez le secret.",
+    "heroImageAlt": "Garçon habillé pour une fête de Noël, avec des cadeaux à côté de lui.",
     "heroText": "Créez une fête de Noël, partagez un seul lien, et chacun découvre qui il va surprendre.",
     "createTitle": "Vos fêtes",
     "partyName": "Nom de la fête",

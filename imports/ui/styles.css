@@ -225,6 +225,15 @@ a {
   padding: 0.5rem 0 0.5rem;
 }
 
+.hero-boy {
+  display: block;
+  width: min(12rem, 70%);
+  height: auto;
+  max-width: 100%;
+  margin: 1.25rem auto 0;
+  object-fit: contain;
+}
+
 .home-grid,
 .stack {
   width: 100%;
@@ -701,6 +710,15 @@ a.button:hover {
 }
 
 @media (min-width: 860px) {
+  .hero-boy {
+    width: auto;
+    height: 30rem;
+  }
+
+  .stack:has(.auth-card) .hero-boy {
+    grid-column: 1 / -1;
+  }
+
   .stack:has(.auth-card) {
     display: grid;
     grid-template-columns: 1.15fr 0.85fr;

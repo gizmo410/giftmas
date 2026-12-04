@@ -25,7 +25,7 @@ export const HomePage = () => {
 
   return (
     <div className="stack">
-      <section className={userId ? "hero hero-compact" : "hero"}>
+      <section className="hero">
         <p className="eyebrow">{t("app.tagline")}</p>
         <h1>{t("home.heroTitle")}</h1>
         {userId ? null : <p className="lede">{t("home.heroText")}</p>}
@@ -42,6 +42,13 @@ export const HomePage = () => {
       ) : (
         <AuthCard />
       )}
+      <img
+        className="hero-boy"
+        src="/christmas-party-boy.png"
+        alt={t("home.heroImageAlt")}
+        width={864}
+        height={1152}
+      />
     </div>
   );
 };
