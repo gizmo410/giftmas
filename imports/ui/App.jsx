@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Header } from "./Header";
 import { HomePage } from "./HomePage";
 import { JoinPage } from "./JoinPage";
+import { PartyBoy } from "./PartyBoy";
 import { PartyPage } from "./PartyPage";
 import { Snow } from "./Snow";
 
@@ -17,24 +18,41 @@ const LocaleSync = () => {
   return null;
 };
 
-export const App = () => {
+const Shell = () => {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const floatingBoy = pathname.startsWith("/party/") || pathname.startsWith("/p/");
 
   return (
-    <BrowserRouter>
-      <LocaleSync />
-      <div className="page">
-        <Snow />
-        <Header />
-        <main className="main container">
+    <div className="page">
+      <Snow />
+      <Header />
+      <main className="main container">
+        {floatingBoy ? (
+          <div className="with-floating-boy">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/party/:partyId" element={<PartyPage />} />
+              <Route path="/p/:shareToken" element={<JoinPage />} />
+            </Routes>
+            <PartyBoy />
+          </div>
+        ) : (
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/party/:partyId" element={<PartyPage />} />
             <Route path="/p/:shareToken" element={<JoinPage />} />
           </Routes>
-        </main>
-        <footer className="footer container">{t("footer.note")}</footer>
-      </div>
-    </BrowserRouter>
+        )}
+      </main>
+      <footer className="footer container">{t("footer.note")}</footer>
+    </div>
   );
 };
+
+export const App = () => (
+  <BrowserRouter>
+    <LocaleSync />
+    <Shell />
+  </BrowserRouter>
+);

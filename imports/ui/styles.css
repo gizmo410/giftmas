@@ -234,6 +234,10 @@ a {
   object-fit: contain;
 }
 
+.floating-boy-rail {
+  display: none;
+}
+
 .home-grid,
 .stack {
   width: 100%;
@@ -706,6 +710,35 @@ a.button:hover {
 
   .language {
     padding: 0.35rem 0.42rem;
+  }
+}
+
+@media (min-width: 1080px) {
+  .main:has(.floating-boy) {
+    width: min(1200px, calc(100% - 2rem));
+  }
+
+  .with-floating-boy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    column-gap: 1.75rem;
+    align-items: start;
+  }
+
+  .floating-boy-rail {
+    display: block;
+    align-self: stretch;
+  }
+
+  .floating-boy {
+    position: sticky;
+    top: 6rem;
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 7.5rem);
+    object-fit: contain;
+    object-position: top center;
   }
 }
 
