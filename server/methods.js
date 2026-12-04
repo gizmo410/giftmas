@@ -1,11 +1,21 @@
-import { check } from "meteor/check";
+import { check, Match } from "meteor/check";
 import { Meteor } from "meteor/meteor";
 import { Random } from "meteor/random";
 import { pickGiftee } from "/imports/api/draw";
 import { Parties } from "/imports/api/parties";
 import { Participants } from "/imports/api/participants";
 import { accessTokenMatches, createAccessCode, hashToken } from "/imports/api/tokens";
-import { cleanPartyName, cleanPersonName, isShareToken, nameKey } from "/imports/api/validate";
+import {
+  cleanPartyName,
+  cleanPersonName,
+  cleanPrice,
+  cleanWishlistDescription,
+  cleanWishlistTitle,
+  cleanWishlistUrl,
+  isShareToken,
+  nameKey,
+} from "/imports/api/validate";
+import { WishlistItems } from "/imports/api/wishlists";
 import { Assignments } from "./assignments";
 
 function isDuplicateKey(error) {
@@ -30,12 +40,13 @@ async function partyByToken(shareToken) {
   return party;
 }
 
-async function requireAccess(party, participantId, accessToken) {
+async function requireAccess(party, participantId, accessToken, userId) {
   const participant = await Participants.findOneAsync({
     _id: participantId,
     partyId: party._id,
   });
   if (!participant) throw new Meteor.Error("participant-not-found");
+  if (userId && participant.userId === userId) return participant;
   if (!accessTokenMatches(accessToken, participant.accessTokenHash)) {
     throw new Meteor.Error("invalid-token");
   }
@@ -52,26 +63,92 @@ async function issueAccessCode(partyId) {
   throw new Meteor.Error("code-unavailable");
 }
 
-async function insertParticipant(party, name) {
+async function insertParticipant(party, name, userId) {
   const cleaned = cleanPersonName(name);
   if (!cleaned) throw new Meteor.Error("name-required");
   const { accessToken, accessTokenHash } = await issueAccessCode(party._id);
+  const doc = {
+    partyId: party._id,
+    ownerId: party.ownerId,
+    shareToken: party.shareToken,
+    name: cleaned,
+    nameKey: nameKey(cleaned),
+    accessTokenHash,
+    hasDrawn: false,
+    createdAt: new Date(),
+  };
+  if (userId) doc.userId = userId;
   try {
-    const participantId = await Participants.insertAsync({
-      partyId: party._id,
-      ownerId: party.ownerId,
-      shareToken: party.shareToken,
-      name: cleaned,
-      nameKey: nameKey(cleaned),
-      accessTokenHash,
-      hasDrawn: false,
-      createdAt: new Date(),
-    });
+    const participantId = await Participants.insertAsync(doc);
     return { participantId, accessToken };
   } catch (error) {
-    if (isDuplicateKey(error)) throw new Meteor.Error("name-taken");
-    throw error;
+    if (!isDuplicateKey(error)) throw error;
+    if (userId) {
+      const seat = await Participants.findOneAsync({ partyId: party._id, userId });
+      if (seat) throw new Meteor.Error("already-member");
+    }
+    throw new Meteor.Error("name-taken");
   }
+}
+
+async function claimParticipant(participant, userId) {
+  if (!userId || participant.userId) return;
+  const seat = await Participants.findOneAsync({ partyId: participant.partyId, userId });
+  if (seat) throw new Meteor.Error("already-member");
+  try {
+    await Participants.updateAsync(
+      { _id: participant._id, userId: { $exists: false } },
+      { $set: { userId } },
+    );
+  } catch (error) {
+    if (!isDuplicateKey(error)) throw error;
+    const current = await Participants.findOneAsync(participant._id);
+    if (current?.userId === userId) return;
+    const ownSeat = await Participants.findOneAsync({ partyId: participant.partyId, userId });
+    if (ownSeat) throw new Meteor.Error("already-member");
+  }
+}
+
+function wishlistFields(title, description, url, price) {
+  const cleanedTitle = cleanWishlistTitle(title);
+  if (!cleanedTitle) throw new Meteor.Error("title-required");
+  const cleanedDescription = cleanWishlistDescription(description);
+  if (cleanedDescription === null) throw new Meteor.Error("invalid-description");
+  const cleanedUrl = cleanWishlistUrl(url);
+  if (cleanedUrl === null) throw new Meteor.Error("invalid-url");
+  const cleanedPrice = cleanPrice(price);
+  if (cleanedPrice === undefined) throw new Meteor.Error("invalid-price");
+  return {
+    title: cleanedTitle,
+    description: cleanedDescription,
+    url: cleanedUrl,
+    price: cleanedPrice,
+  };
+}
+
+function publicWishlistItem(item) {
+  const copy = {
+    _id: item._id,
+    title: item.title,
+    description: item.description || "",
+    url: item.url || "",
+    createdAt: item.createdAt,
+  };
+  if (item.price !== null && item.price !== undefined) copy.price = item.price;
+  return copy;
+}
+
+async function requireDrawnMember(shareToken, userId) {
+  if (!userId) throw new Meteor.Error("not-authorized");
+  const party = await partyByToken(shareToken);
+  const participant = await Participants.findOneAsync({ partyId: party._id, userId });
+  if (!participant) throw new Meteor.Error("not-authorized");
+  const assignment = await Assignments.findOneAsync({
+    partyId: party._id,
+    participantId: participant._id,
+  });
+  if (!assignment) throw new Meteor.Error("not-drawn");
+  return { party, participant, assignment };
 }
 
 async function drawOnce(party, participantId) {
@@ -202,7 +279,11 @@ Meteor.methods({
     check(shareToken, String);
     check(name, String);
     const party = await partyByToken(shareToken);
-    return insertParticipant(party, name);
+    if (this.userId) {
+      const seat = await Participants.findOneAsync({ partyId: party._id, userId: this.userId });
+      if (seat) throw new Meteor.Error("already-member");
+    }
+    return insertParticipant(party, name, this.userId || undefined);
   },
 
   async "participants.unlock"(shareToken, participantId, accessToken) {
@@ -210,7 +291,8 @@ Meteor.methods({
     check(participantId, String);
     check(accessToken, String);
     const party = await partyByToken(shareToken);
-    const participant = await requireAccess(party, participantId, accessToken);
+    const participant = await requireAccess(party, participantId, accessToken, this.userId);
+    await claimParticipant(participant, this.userId);
     return { hasDrawn: Boolean(participant.hasDrawn) };
   },
 
@@ -219,7 +301,7 @@ Meteor.methods({
     check(participantId, String);
     check(accessToken, String);
     const party = await partyByToken(shareToken);
-    await requireAccess(party, participantId, accessToken);
+    await requireAccess(party, participantId, accessToken, this.userId);
     let lastError = null;
     for (let attempt = 0; attempt < 4; attempt += 1) {
       try {
@@ -238,7 +320,7 @@ Meteor.methods({
     check(participantId, String);
     check(accessToken, String);
     const party = await partyByToken(shareToken);
-    await requireAccess(party, participantId, accessToken);
+    await requireAccess(party, participantId, accessToken, this.userId);
     const assignment = await Assignments.findOneAsync({
       partyId: party._id,
       participantId,
@@ -250,5 +332,82 @@ Meteor.methods({
     });
     if (!giftee) throw new Meteor.Error("participant-not-found");
     return { gifteeName: giftee.name };
+  },
+
+  async "wishlists.add"(title, description, url, price) {
+    check(title, String);
+    check(description, String);
+    check(url, String);
+    check(price, Match.OneOf(Number, null));
+    if (!this.userId) throw new Meteor.Error("not-authorized");
+    const fields = wishlistFields(title, description, url, price);
+    const doc = {
+      userId: this.userId,
+      title: fields.title,
+      description: fields.description,
+      url: fields.url,
+      createdAt: new Date(),
+    };
+    if (fields.price !== null && fields.price !== undefined) doc.price = fields.price;
+    return WishlistItems.insertAsync(doc);
+  },
+
+  async "wishlists.update"(itemId, title, description, url, price) {
+    check(itemId, String);
+    check(title, String);
+    check(description, String);
+    check(url, String);
+    check(price, Match.OneOf(Number, null));
+    if (!this.userId) throw new Meteor.Error("not-authorized");
+    const fields = wishlistFields(title, description, url, price);
+    const modifier = {
+      $set: {
+        title: fields.title,
+        description: fields.description,
+        url: fields.url,
+      },
+    };
+    if (fields.price === null || fields.price === undefined) modifier.$unset = { price: "" };
+    else modifier.$set.price = fields.price;
+    const updated = await WishlistItems.updateAsync({ _id: itemId, userId: this.userId }, modifier);
+    if (!updated) throw new Meteor.Error("item-not-found");
+  },
+
+  async "wishlists.remove"(itemId) {
+    check(itemId, String);
+    if (!this.userId) throw new Meteor.Error("not-authorized");
+    const removed = await WishlistItems.removeAsync({ _id: itemId, userId: this.userId });
+    if (!removed) throw new Meteor.Error("item-not-found");
+  },
+
+  async "wishlists.ofGiftee"(shareToken) {
+    check(shareToken, String);
+    const { assignment } = await requireDrawnMember(shareToken, this.userId);
+    const giftee = await Participants.findOneAsync({
+      _id: assignment.gifteeId,
+      partyId: assignment.partyId,
+    });
+    if (!giftee) throw new Meteor.Error("participant-not-found");
+    const budget = assignment.budget ?? null;
+    if (!giftee.userId) return { hasAccount: false, items: [], budget };
+    const items = await WishlistItems.find(
+      { userId: giftee.userId },
+      { sort: { createdAt: 1 } },
+    ).fetchAsync();
+    return { hasAccount: true, items: items.map(publicWishlistItem), budget };
+  },
+
+  async "wishlists.setBudget"(shareToken, budget) {
+    check(shareToken, String);
+    check(budget, Match.OneOf(Number, null));
+    const { assignment } = await requireDrawnMember(shareToken, this.userId);
+    if (budget === null) {
+      await Assignments.updateAsync({ _id: assignment._id }, { $unset: { budget: "" } });
+      return null;
+    }
+    const cleaned = cleanPrice(budget);
+    if (typeof cleaned !== "number") throw new Meteor.Error("invalid-price");
+    await Assignments.updateAsync({ _id: assignment._id }, { $set: { budget: cleaned } });
+    return cleaned;
   },
 });

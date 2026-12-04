@@ -7,6 +7,7 @@ import { JoinPage } from "./JoinPage";
 import { PartyBoy } from "./PartyBoy";
 import { PartyPage } from "./PartyPage";
 import { Snow } from "./Snow";
+import { WishlistPage } from "./WishlistPage";
 
 const LocaleSync = () => {
   const { t, i18n } = useTranslation();
@@ -34,6 +35,7 @@ const Shell = () => {
               <Route path="/" element={<HomePage />} />
               <Route path="/party/:partyId" element={<PartyPage />} />
               <Route path="/p/:shareToken" element={<JoinPage />} />
+              <Route path="/wishlist" element={<WishlistPage />} />
             </Routes>
             <PartyBoy />
           </div>
@@ -42,6 +44,7 @@ const Shell = () => {
             <Route path="/" element={<HomePage />} />
             <Route path="/party/:partyId" element={<PartyPage />} />
             <Route path="/p/:shareToken" element={<JoinPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
           </Routes>
         )}
       </main>

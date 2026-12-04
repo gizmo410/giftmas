@@ -31,6 +31,11 @@ export const Header = () => {
         <div className="nav-tools">
           <LanguageSwitcher />
           {userId ? (
+            <Link className="nav-link" to="/wishlist">
+              {t("nav.wishlist")}
+            </Link>
+          ) : null}
+          {userId ? (
             <button
               type="button"
               className="button button-small"

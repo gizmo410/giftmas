@@ -12,6 +12,7 @@
   "nav": {
     "home": "Home",
     "login": "Aanmelden",
+    "wishlist": "Verlanglijst",
     "logout": "Afmelden",
     "loggedIn": "Aangemeld als {{email}}"
   },
@@ -28,6 +29,9 @@
     "createParty": "Feest maken",
     "creating": "Feest maken…",
     "noParties": "Nog geen feesten. Maak het eerste en nodig je mensen uit.",
+    "joinedTitle": "Feesten waar je bij bent",
+    "noJoined": "Als je aangemeld een feest binnenkomt, verschijnt het hier.",
+    "joinedMeta": "{{name}} · {{status}}",
     "summary": "{{drawn}} / {{total}} hebben getrokken",
     "participantHint": "Uitgenodigd? Open de link die je kreeg. Je hebt geen account nodig.",
     "loginTitle": "Aanmelden als organisator",
@@ -99,7 +103,33 @@
     "drawnBadge": "Getrokken",
     "waitingBadge": "Nog niet",
     "pickPrompt": "Tik op je naam",
-    "drawReset": "De organisator heeft de trekking gewist. Trek opnieuw."
+    "drawReset": "De organisator heeft de trekking gewist. Trek opnieuw.",
+    "savedOnHome": "Dit feest staat op je startpagina, zodat je later kunt terugkomen.",
+    "wishlistTitle": "Verlanglijst",
+    "budget": "Je budget",
+    "budgetHint": "Cadeaus boven deze prijs worden verborgen. Cadeaus zonder prijs blijven zichtbaar.",
+    "noWishlist": "{{name}} heeft nog geen verlanglijst.",
+    "noMatches": "Niets binnen dit budget.",
+    "openLink": "Link openen"
+  },
+  "wishlist": {
+    "title": "Je verlanglijst",
+    "intro": "Voeg cadeaus toe die je graag wilt. Alleen de titel is verplicht.",
+    "needLogin": "Meld je aan om een verlanglijst bij te houden.",
+    "loginLink": "Naar aanmelden",
+    "itemTitle": "Titel",
+    "description": "Beschrijving",
+    "url": "Link",
+    "price": "Prijs",
+    "add": "Cadeau toevoegen",
+    "save": "Wijzigingen opslaan",
+    "saving": "Opslaan…",
+    "remove": "Verwijderen",
+    "removeConfirm": "{{title}} van je verlanglijst verwijderen?",
+    "edit": "Bewerken",
+    "cancel": "Annuleren",
+    "empty": "Nog geen cadeaus.",
+    "editTitle": "Cadeau bewerken"
   },
   "errors": {
     "not-authorized": "Je moet aangemeld zijn om dat te doen.",
@@ -118,6 +148,12 @@
     "account-exists": "Er bestaat al een account met dat e-mailadres.",
     "weak-password": "Gebruik een wachtwoord van minstens 8 tekens.",
     "invalid-email": "Vul een geldig e-mailadres in.",
+    "already-member": "Dit account zit al in het feest.",
+    "title-required": "Geef het cadeau een titel van hoogstens 80 tekens.",
+    "invalid-description": "De beschrijving mag hoogstens 500 tekens zijn.",
+    "invalid-url": "Vul een link in die begint met http:// of https://.",
+    "invalid-price": "Vul een prijs in van 0 tot 1000000, met hoogstens twee cijfers achter de komma.",
+    "item-not-found": "Dat cadeau is niet gevonden.",
     "generic": "Er ging iets mis. Probeer het opnieuw."
   },
   "footer": {

@@ -1,10 +1,12 @@
 import { Meteor } from "meteor/meteor";
-import { useFind, useSubscribe } from "meteor/react-meteor-data";
+import { useFind, useSubscribe, useTracker } from "meteor/react-meteor-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
+import { cleanPrice } from "/imports/api/validate";
+import { filterByBudget } from "/imports/api/wishlist";
 import { readAccess, readLast, writeAccess, writeLast } from "./claimStorage";
 import { copyText } from "./copyText";
 import { DrawCelebration } from "./DrawCelebration";
@@ -13,7 +15,9 @@ import { messageFor } from "./errors";
 export const JoinPage = () => {
   const { t } = useTranslation();
   const { shareToken } = useParams();
+  const userId = useTracker(() => Meteor.userId());
   const isLoading = useSubscribe("party.byToken", shareToken);
+  const joinedLoading = useSubscribe(userId ? "parties.joined" : undefined);
   const parties = useFind(() => Parties.find({ shareToken }), [shareToken]);
   const party = parties?.[0];
   const participantCursor = useFind(
@@ -42,10 +46,18 @@ export const JoinPage = () => {
     );
   }
 
-  return <DrawRoom party={party} participants={participants} shareToken={shareToken} />;
+  return (
+    <DrawRoom
+      membershipReady={!userId || !joinedLoading()}
+      party={party}
+      participants={participants}
+      shareToken={shareToken}
+      userId={userId}
+    />
+  );
 };
 
-const DrawRoom = ({ party, participants, shareToken }) => {
+const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) => {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState(null);
   const [gifteeName, setGifteeName] = useState(null);
@@ -115,6 +127,25 @@ const DrawRoom = ({ party, participants, shareToken }) => {
 
   useEffect(() => {
     if (autoSelected.current || participants.length === 0) return;
+    if (userId && !membershipReady) return;
+    const mine = userId ? participants.find((person) => person.userId === userId) : null;
+    if (mine) {
+      autoSelected.current = true;
+      setSelectedId(mine._id);
+      setAccessToken("");
+      setUnlocked(true);
+      if (!mine.hasDrawn) return;
+      setPending(true);
+      setError(null);
+      Meteor.callAsync("participants.reveal", shareToken, mine._id, "")
+        .then((revealed) => setGifteeName(revealed.gifteeName))
+        .catch((caught) => {
+          setUnlocked(false);
+          setError(caught);
+        })
+        .finally(() => setPending(false));
+      return;
+    }
     autoSelected.current = true;
     const last = readLast(shareToken);
     if (!last || !participants.some((person) => person._id === last)) return;
@@ -123,9 +154,10 @@ const DrawRoom = ({ party, participants, shareToken }) => {
     if (!stored) return;
     setAccessToken(stored);
     verify(last, stored);
-  }, [participants, shareToken, verify]);
+  }, [membershipReady, participants, shareToken, userId, verify]);
 
   function choose(person) {
+    autoSelected.current = true;
     setSelectedId(person._id);
     setError(null);
     setCodeInput("");
@@ -180,7 +212,8 @@ const DrawRoom = ({ party, participants, shareToken }) => {
   }
 
   async function draw() {
-    if (!selected || !accessToken) return;
+    const member = Boolean(userId && selected?.userId === userId);
+    if (!selected || (!accessToken && !member)) return;
     setError(null);
     setPending(true);
     try {
@@ -244,6 +277,9 @@ const DrawRoom = ({ party, participants, shareToken }) => {
       {selected ? (
         <section ref={panelRef} className="card draw-panel stack" tabIndex={-1}>
           <h2>{t("join.youAre", { name: selected.name })}</h2>
+          {userId && selected.userId === userId ? (
+            <p className="hint">{t("join.savedOnHome")}</p>
+          ) : null}
           {drawReset && !gifteeName ? <p className="hint">{t("join.drawReset")}</p> : null}
           {gifteeName ? (
             <div className="result-card reveal" role="status">
@@ -252,6 +288,9 @@ const DrawRoom = ({ party, participants, shareToken }) => {
               <p className="giftee">{gifteeName}</p>
               <p>{t("join.keepSecret")}</p>
             </div>
+          ) : null}
+          {gifteeName && userId && selected.userId === userId ? (
+            <GifteeWishlist gifteeName={gifteeName} shareToken={shareToken} />
           ) : null}
           {!gifteeName && ((pending && !unlocked) || (unlocked && selected.hasDrawn)) ? (
             <p className="status">{t("common.loading")}</p>
@@ -326,5 +365,106 @@ const DrawRoom = ({ party, participants, shareToken }) => {
         </p>
       ) : null}
     </div>
+  );
+};
+
+function parseBudget(text) {
+  const trimmed = text.trim().replace(",", ".");
+  if (!trimmed) return null;
+  return cleanPrice(Number(trimmed));
+}
+
+const GifteeWishlist = ({ gifteeName, shareToken }) => {
+  const { t, i18n } = useTranslation();
+  const [items, setItems] = useState([]);
+  const [hasAccount, setHasAccount] = useState(null);
+  const [budget, setBudget] = useState("");
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [ready, setReady] = useState(false);
+  const savedBudget = useRef(null);
+  const priceFormat = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const parsed = parseBudget(budget);
+  const visible = filterByBudget(items, parsed === undefined ? savedBudget.current : parsed);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setReady(false);
+    Meteor.callAsync("wishlists.ofGiftee", shareToken)
+      .then((result) => {
+        if (cancelled) return;
+        const amount = result.budget ?? null;
+        savedBudget.current = amount;
+        setHasAccount(result.hasAccount);
+        setItems(result.items || []);
+        setBudget(amount === null || amount === undefined ? "" : String(amount));
+        setReady(true);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(caught);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shareToken]);
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    if (parsed === undefined || parsed === savedBudget.current) return undefined;
+    const handle = window.setTimeout(() => {
+      Meteor.callAsync("wishlists.setBudget", shareToken, parsed)
+        .then((stored) => {
+          savedBudget.current = stored;
+        })
+        .catch((caught) => setError(caught));
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [parsed, ready, shareToken]);
+
+  if (loading) return <p className="status">{t("common.loading")}</p>;
+  if (!hasAccount) return <p className="hint">{t("join.noWishlist", { name: gifteeName })}</p>;
+
+  return (
+    <section className="stack">
+      <h3>{t("join.wishlistTitle")}</h3>
+      <label className="field">
+        <span>{t("join.budget")}</span>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={budget}
+          onChange={(event) => setBudget(event.target.value)}
+        />
+      </label>
+      <p className="hint">{t("join.budgetHint")}</p>
+      {error ? (
+        <p className="form-error" role="alert">
+          {messageFor(error, t)}
+        </p>
+      ) : null}
+      {visible.length === 0 ? <p className="hint">{t("join.noMatches")}</p> : null}
+      {visible.length > 0 ? (
+        <ul className="wishlist-list">
+          {visible.map((item) => (
+            <li key={item._id} className="card wishlist-item">
+              <strong>{item.title}</strong>
+              {item.description ? <p>{item.description}</p> : null}
+              {item.url ? (
+                <a href={item.url} target="_blank" rel="noreferrer">
+                  {t("join.openLink")}
+                </a>
+              ) : null}
+              {item.price !== null && item.price !== undefined ? (
+                <p className="hint">{priceFormat.format(item.price)}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 };

@@ -16,7 +16,8 @@ export const HomePage = () => {
   const userId = useTracker(() => Meteor.userId());
   const email = useTracker(() => Meteor.user()?.emails?.[0]?.address || "");
   const loggingIn = useTracker(() => Meteor.loggingIn());
-  const isLoading = useSubscribe(userId ? "parties.mine" : undefined);
+  const mineLoading = useSubscribe(userId ? "parties.mine" : undefined);
+  const joinedLoading = useSubscribe(userId ? "parties.joined" : undefined);
   const parties = useFind(() => Parties.find({}, { sort: { createdAt: -1 } }));
   const participants = useFind(() => Participants.find({}));
 
@@ -35,10 +36,13 @@ export const HomePage = () => {
       {userId ? (
         <PartyManager
           email={email}
-          loading={Boolean(isLoading && isLoading())}
+          loading={Boolean(
+            (mineLoading && mineLoading()) || (joinedLoading && joinedLoading()),
+          )}
           navigate={navigate}
           participants={participants}
           parties={parties}
+          userId={userId}
         />
       ) : (
         <AuthCard />
@@ -54,7 +58,7 @@ export const HomePage = () => {
   );
 };
 
-const PartyManager = ({ email, loading, navigate, participants, parties }) => {
+const PartyManager = ({ email, loading, navigate, participants, parties, userId }) => {
   const { t } = useTranslation();
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
@@ -74,6 +78,15 @@ const PartyManager = ({ email, loading, navigate, participants, parties }) => {
       setPending(false);
     }
   }
+
+  const owned = parties.filter((party) => party.ownerId === userId);
+  const joined = participants
+    .filter((person) => person.userId === userId)
+    .flatMap((member) => {
+      const party = parties.find((item) => item._id === member.partyId);
+      return party ? [{ member, party }] : [];
+    })
+    .sort((left, right) => new Date(right.party.createdAt) - new Date(left.party.createdAt));
 
   return (
     <section className="stack">
@@ -100,10 +113,10 @@ const PartyManager = ({ email, loading, navigate, participants, parties }) => {
         </button>
       </form>
       {loading ? <p className="status">{t("common.loading")}</p> : null}
-      {!loading && parties.length === 0 ? <p className="hint">{t("home.noParties")}</p> : null}
-      {parties.length > 0 ? (
+      {!loading && owned.length === 0 ? <p className="hint">{t("home.noParties")}</p> : null}
+      {owned.length > 0 ? (
         <ul className="party-list">
-          {parties.map((party) => {
+          {owned.map((party) => {
             const people = participants.filter((person) => person.partyId === party._id);
             const drawn = people.filter((person) => person.hasDrawn).length;
             return (
@@ -117,6 +130,25 @@ const PartyManager = ({ email, loading, navigate, participants, parties }) => {
               </li>
             );
           })}
+        </ul>
+      ) : null}
+      <h2>{t("home.joinedTitle")}</h2>
+      {!loading && joined.length === 0 ? <p className="hint">{t("home.noJoined")}</p> : null}
+      {joined.length > 0 ? (
+        <ul className="party-list">
+          {joined.map(({ member, party }) => (
+            <li key={party._id}>
+              <Link className="party-card" to={`/p/${party.shareToken}`}>
+                <span className="party-card-name">{party.name}</span>
+                <span className="party-card-meta">
+                  {t("home.joinedMeta", {
+                    name: member.name,
+                    status: member.hasDrawn ? t("join.drawnBadge") : t("join.waitingBadge"),
+                  })}
+                </span>
+              </Link>
+            </li>
+          ))}
         </ul>
       ) : null}
     </section>

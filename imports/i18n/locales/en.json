@@ -12,6 +12,7 @@
   "nav": {
     "home": "Home",
     "login": "Log in",
+    "wishlist": "Wishlist",
     "logout": "Log out",
     "loggedIn": "Signed in as {{email}}"
   },
@@ -28,6 +29,9 @@
     "createParty": "Create party",
     "creating": "Creating…",
     "noParties": "No parties yet. Create the first one and invite your people.",
+    "joinedTitle": "Parties you joined",
+    "noJoined": "When you join a party while signed in, it will appear here.",
+    "joinedMeta": "{{name}} · {{status}}",
     "summary": "{{drawn}} / {{total}} have drawn",
     "participantHint": "Were you invited? Open the link you received. You do not need an account.",
     "loginTitle": "Organiser sign in",
@@ -99,7 +103,33 @@
     "drawnBadge": "Drawn",
     "waitingBadge": "Not yet",
     "pickPrompt": "Tap your name",
-    "drawReset": "The host reset the draw. Draw again."
+    "drawReset": "The host reset the draw. Draw again.",
+    "savedOnHome": "This party is on your homepage, so you can come back to it.",
+    "wishlistTitle": "Wishlist",
+    "budget": "Your budget",
+    "budgetHint": "Presents above this price are hidden. Presents without a price stay visible.",
+    "noWishlist": "{{name}} has no wishlist yet.",
+    "noMatches": "Nothing at this budget.",
+    "openLink": "Open link"
+  },
+  "wishlist": {
+    "title": "Your wishlist",
+    "intro": "Add the presents you would like. Only the title is required.",
+    "needLogin": "Log in to keep a wishlist.",
+    "loginLink": "Go to sign in",
+    "itemTitle": "Title",
+    "description": "Description",
+    "url": "Link",
+    "price": "Price",
+    "add": "Add present",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "remove": "Remove",
+    "removeConfirm": "Remove {{title}} from your wishlist?",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "empty": "No presents yet.",
+    "editTitle": "Edit present"
   },
   "errors": {
     "not-authorized": "You need to be logged in to do that.",
@@ -118,6 +148,12 @@
     "account-exists": "An account with that email already exists.",
     "weak-password": "Use a password of at least 8 characters.",
     "invalid-email": "Enter a valid email address.",
+    "already-member": "This account is already in the party.",
+    "title-required": "Please give the present a title of 80 characters or fewer.",
+    "invalid-description": "The description must be 500 characters or fewer.",
+    "invalid-url": "Enter a link that starts with http:// or https://.",
+    "invalid-price": "Enter a price from 0 to 1000000, with at most two decimal places.",
+    "item-not-found": "That present could not be found.",
     "generic": "Something went wrong. Please try again."
   },
   "footer": {

@@ -12,6 +12,7 @@
   "nav": {
     "home": "Accueil",
     "login": "Se connecter",
+    "wishlist": "Liste de souhaits",
     "logout": "Se déconnecter",
     "loggedIn": "Connecté en tant que {{email}}"
   },
@@ -28,6 +29,9 @@
     "createParty": "Créer la fête",
     "creating": "Création…",
     "noParties": "Aucune fête pour le moment. Créez la première et invitez les vôtres.",
+    "joinedTitle": "Fêtes que vous avez rejointes",
+    "noJoined": "Quand vous rejoignez une fête en étant connecté, elle apparaît ici.",
+    "joinedMeta": "{{name}} · {{status}}",
     "summary": "{{drawn}} / {{total}} ont tiré",
     "participantHint": "Vous êtes invité ? Ouvrez le lien reçu. Aucun compte n'est nécessaire.",
     "loginTitle": "Connexion organisateur",
@@ -99,7 +103,33 @@
     "drawnBadge": "Tiré",
     "waitingBadge": "Pas encore",
     "pickPrompt": "Touchez votre nom",
-    "drawReset": "L'hôte a effacé le tirage. Tirez à nouveau."
+    "drawReset": "L'hôte a effacé le tirage. Tirez à nouveau.",
+    "savedOnHome": "Cette fête est sur votre accueil, pour y revenir plus tard.",
+    "wishlistTitle": "Liste de souhaits",
+    "budget": "Votre budget",
+    "budgetHint": "Les cadeaux au-dessus de ce prix sont masqués. Les cadeaux sans prix restent visibles.",
+    "noWishlist": "{{name}} n'a pas encore de liste de souhaits.",
+    "noMatches": "Rien dans ce budget.",
+    "openLink": "Ouvrir le lien"
+  },
+  "wishlist": {
+    "title": "Votre liste de souhaits",
+    "intro": "Ajoutez les cadeaux que vous aimeriez recevoir. Seul le titre est obligatoire.",
+    "needLogin": "Connectez-vous pour garder une liste de souhaits.",
+    "loginLink": "Aller à la connexion",
+    "itemTitle": "Titre",
+    "description": "Description",
+    "url": "Lien",
+    "price": "Prix",
+    "add": "Ajouter le cadeau",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer {{title}} de votre liste de souhaits ?",
+    "edit": "Modifier",
+    "cancel": "Annuler",
+    "empty": "Aucun cadeau pour le moment.",
+    "editTitle": "Modifier le cadeau"
   },
   "errors": {
     "not-authorized": "Vous devez être connecté pour faire cela.",
@@ -118,6 +148,12 @@
     "account-exists": "Un compte existe déjà avec cet e-mail.",
     "weak-password": "Utilisez un mot de passe d'au moins 8 caractères.",
     "invalid-email": "Indiquez une adresse e-mail valide.",
+    "already-member": "Ce compte fait déjà partie de la fête.",
+    "title-required": "Donnez un titre au cadeau (80 caractères maximum).",
+    "invalid-description": "La description doit compter 500 caractères au maximum.",
+    "invalid-url": "Indiquez un lien qui commence par http:// ou https://.",
+    "invalid-price": "Indiquez un prix entre 0 et 1000000, avec deux décimales au maximum.",
+    "item-not-found": "Ce cadeau est introuvable.",
     "generic": "Une erreur s'est produite. Réessayez."
   },
   "footer": {

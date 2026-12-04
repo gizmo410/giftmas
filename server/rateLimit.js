@@ -5,6 +5,8 @@ const anonymousMethods = new Set([
   "participants.unlock",
   "participants.draw",
   "participants.reveal",
+  "wishlists.ofGiftee",
+  "wishlists.setBudget",
 ]);
 
 // Each connection gets its own bucket. Direct handler calls in tests skip DDP.

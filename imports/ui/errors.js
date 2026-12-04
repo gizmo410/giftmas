@@ -15,6 +15,12 @@ const CODES = new Set([
   "account-exists",
   "weak-password",
   "invalid-email",
+  "already-member",
+  "title-required",
+  "invalid-description",
+  "invalid-url",
+  "invalid-price",
+  "item-not-found",
 ]);
 
 export function messageFor(error, t) {
