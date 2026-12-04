@@ -160,8 +160,11 @@ a {
 }
 
 .brand-mark {
-  width: 2.7rem;
-  height: 2.4rem;
+  display: block;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.55rem;
 }
 
 .brand-name {
