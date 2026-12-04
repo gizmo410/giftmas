@@ -3,14 +3,16 @@ import { useFind, useSubscribe, useTracker } from "meteor/react-meteor-data";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  cleanPrice,
-  cleanWishlistDescription,
-  cleanWishlistTitle,
-  cleanWishlistUrl,
-} from "/imports/api/validate";
 import { WishlistItems } from "/imports/api/wishlists";
-import { messageFor } from "./errors";
+import { errorCode, messageFor } from "./errors";
+import { Field, useShownIssue } from "./Field";
+import {
+  priceIssue,
+  wishlistDescriptionIssue,
+  wishlistFields,
+  wishlistTitleIssue,
+  wishlistUrlIssue,
+} from "./formIssues";
 
 const emptyForm = {
   title: "",
@@ -18,18 +20,6 @@ const emptyForm = {
   url: "",
   price: "",
 };
-
-function fieldsFrom(form) {
-  const title = cleanWishlistTitle(form.title);
-  if (!title) return { error: "title-required" };
-  const description = cleanWishlistDescription(form.description);
-  if (description === null) return { error: "invalid-description" };
-  const url = cleanWishlistUrl(form.url);
-  if (url === null) return { error: "invalid-url" };
-  const price = cleanPrice(form.price.trim() === "" ? null : Number(form.price));
-  if (price === undefined) return { error: "invalid-price" };
-  return { title, description, url, price };
-}
 
 export const WishlistPage = () => {
   const { t } = useTranslation();
@@ -72,26 +62,46 @@ const WishlistEditor = ({ items }) => {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
+  const titleCheck = useShownIssue(form.title, wishlistTitleIssue(form.title));
+  const descriptionCheck = useShownIssue(
+    form.description,
+    wishlistDescriptionIssue(form.description),
+  );
+  const urlCheck = useShownIssue(form.url, wishlistUrlIssue(form.url));
+  const priceCheck = useShownIssue(form.price, priceIssue(form.price));
   const priceFormat = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const formBlocking =
+    titleCheck.blocking || descriptionCheck.blocking || urlCheck.blocking || priceCheck.blocking;
 
   function setField(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function resetChecks() {
+    titleCheck.reset();
+    descriptionCheck.reset();
+    urlCheck.reset();
+    priceCheck.reset();
   }
 
   function resetForm() {
     setForm(emptyForm);
     setEditingId(null);
     setError(null);
+    resetChecks();
   }
 
   async function onSubmit(event) {
     event.preventDefault();
     setError(null);
-    const fields = fieldsFrom(form);
-    if (fields.error) {
-      setError({ error: fields.error });
+    if (formBlocking) {
+      titleCheck.touch();
+      descriptionCheck.touch();
+      urlCheck.touch();
+      priceCheck.touch();
       return;
     }
+    const fields = wishlistFields(form);
     setPending(true);
     try {
       const args = [fields.title, fields.description, fields.url, fields.price];
@@ -102,7 +112,12 @@ const WishlistEditor = ({ items }) => {
       }
       resetForm();
     } catch (caught) {
-      setError(caught);
+      const code = errorCode(caught);
+      if (code === "title-required") titleCheck.reject(code);
+      else if (code === "invalid-description") descriptionCheck.reject(code);
+      else if (code === "invalid-url") urlCheck.reject(code);
+      else if (code === "invalid-price") priceCheck.reject(code);
+      else setError(caught);
     } finally {
       setPending(false);
     }
@@ -128,52 +143,68 @@ const WishlistEditor = ({ items }) => {
       <h1>{editingId ? t("wishlist.editTitle") : t("wishlist.title")}</h1>
       <p className="lede">{t("wishlist.intro")}</p>
       <form className="card form-card stack" onSubmit={onSubmit} noValidate>
-        <label className="field">
-          <span>{t("wishlist.itemTitle")}</span>
-          <input
-            value={form.title}
-            onChange={(event) => setField("title", event.target.value)}
-            maxLength={80}
-            required
-          />
-        </label>
-        <label className="field">
-          <span>{t("wishlist.description")}</span>
-          <textarea
-            value={form.description}
-            onChange={(event) => setField("description", event.target.value)}
-            maxLength={500}
-          />
-        </label>
-        <label className="field">
-          <span>{t("wishlist.url")}</span>
-          <input
-            type="url"
-            inputMode="url"
-            value={form.url}
-            onChange={(event) => setField("url", event.target.value)}
-            maxLength={500}
-            placeholder="https://"
-          />
-        </label>
-        <label className="field">
-          <span>{t("wishlist.price")}</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            max="1000000"
-            step="0.01"
-            value={form.price}
-            onChange={(event) => setField("price", event.target.value)}
-          />
-        </label>
+        <Field label={t("wishlist.itemTitle")} required issue={titleCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <input
+              value={form.title}
+              onChange={(event) => setField("title", event.target.value)}
+              onBlur={titleCheck.touch}
+              maxLength={80}
+              required
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
+        <Field label={t("wishlist.description")} issue={descriptionCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <textarea
+              value={form.description}
+              onChange={(event) => setField("description", event.target.value)}
+              onBlur={descriptionCheck.touch}
+              maxLength={500}
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
+        <Field label={t("wishlist.url")} issue={urlCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <input
+              type="url"
+              inputMode="url"
+              value={form.url}
+              onChange={(event) => setField("url", event.target.value)}
+              onBlur={urlCheck.touch}
+              maxLength={500}
+              placeholder="https://"
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
+        <Field label={t("wishlist.price")} issue={priceCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              max="1000000"
+              step="0.01"
+              value={form.price}
+              onChange={(event) => setField("price", event.target.value)}
+              onBlur={priceCheck.touch}
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
         {error ? (
           <p className="form-error" role="alert">
             {messageFor(error, t)}
           </p>
         ) : null}
-        <button className="button" type="submit" disabled={pending}>
+        <button className="button" type="submit" disabled={formBlocking || pending}>
           {pending ? t("wishlist.saving") : editingId ? t("wishlist.save") : t("wishlist.add")}
         </button>
         {editingId ? (
@@ -207,9 +238,11 @@ const WishlistEditor = ({ items }) => {
                       title: item.title,
                       description: item.description || "",
                       url: item.url || "",
-                      price: item.price === null || item.price === undefined ? "" : String(item.price),
+                      price:
+                        item.price === null || item.price === undefined ? "" : String(item.price),
                     });
                     setError(null);
+                    resetChecks();
                   }}
                 >
                   {t("wishlist.edit")}

@@ -11,13 +11,16 @@
   },
   "nav": {
     "home": "Home",
+    "main": "Main",
+    "parties": "Parties",
     "login": "Log in",
     "wishlist": "Wishlist",
     "logout": "Log out",
     "loggedIn": "Signed in as {{email}}"
   },
   "common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "required": "Required"
   },
   "home": {
     "heroTitle": "Draw a name. Keep it secret.",
@@ -142,11 +145,13 @@
     "not-drawn": "This person has not drawn yet.",
     "draw-blocked": "A fair draw is not possible yet. Wait until someone else joins so nobody is left with their own name.",
     "invalid-token": "That code does not match.",
+    "code-required": "Enter your private code.",
     "in-draw": "This person is already part of a gift assignment. Reset the draws before removing them.",
     "code-unavailable": "A private code could not be created. Please try again.",
     "invalid-login": "Email or password is incorrect.",
     "account-exists": "An account with that email already exists.",
     "weak-password": "Use a password of at least 8 characters.",
+    "password-required": "Enter a password.",
     "invalid-email": "Enter a valid email address.",
     "already-member": "This account is already in the party.",
     "title-required": "Please give the present a title of 80 characters or fewer.",

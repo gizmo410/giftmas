@@ -11,13 +11,16 @@
   },
   "nav": {
     "home": "Home",
+    "main": "Hoofdmenu",
+    "parties": "Feesten",
     "login": "Aanmelden",
     "wishlist": "Verlanglijst",
     "logout": "Afmelden",
     "loggedIn": "Aangemeld als {{email}}"
   },
   "common": {
-    "loading": "Laden…"
+    "loading": "Laden…",
+    "required": "Verplicht"
   },
   "home": {
     "heroTitle": "Trek een naam. Houd het geheim.",
@@ -142,11 +145,13 @@
     "not-drawn": "Deze persoon heeft nog niet getrokken.",
     "draw-blocked": "Een eerlijke trekking is nog niet mogelijk. Wacht tot er iemand bij komt, zodat niemand zichzelf trekt.",
     "invalid-token": "Die code klopt niet.",
+    "code-required": "Vul je privécode in.",
     "in-draw": "Deze persoon hoort al bij een cadeau-indeling. Wis eerst de trekkingen voor je iemand verwijdert.",
     "code-unavailable": "Er kon geen privécode worden gemaakt. Probeer het opnieuw.",
     "invalid-login": "E-mail of wachtwoord is onjuist.",
     "account-exists": "Er bestaat al een account met dat e-mailadres.",
     "weak-password": "Gebruik een wachtwoord van minstens 8 tekens.",
+    "password-required": "Vul een wachtwoord in.",
     "invalid-email": "Vul een geldig e-mailadres in.",
     "already-member": "Dit account zit al in het feest.",
     "title-required": "Geef het cadeau een titel van hoogstens 80 tekens.",

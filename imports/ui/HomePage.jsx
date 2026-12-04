@@ -6,9 +6,11 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
-import { cleanEmail, isEmail } from "/imports/api/validate";
+import { cleanEmail } from "/imports/api/validate";
 import { authModeFromSearch } from "./authMode";
-import { messageFor } from "./errors";
+import { errorCode, isAccountExists, messageFor } from "./errors";
+import { Field, useShownIssue } from "./Field";
+import { emailIssue, partyNameIssue, passwordIssue } from "./formIssues";
 
 export const HomePage = () => {
   const { t } = useTranslation();
@@ -20,8 +22,10 @@ export const HomePage = () => {
   const joinedLoading = useSubscribe(userId ? "parties.joined" : undefined);
   const parties = useFind(() => Parties.find({}, { sort: { createdAt: -1 } }));
   const participants = useFind(() => Participants.find({}));
+  const keptAuth = useRef(false);
+  if (!userId && !loggingIn) keptAuth.current = true;
 
-  if (loggingIn) {
+  if (loggingIn && !keptAuth.current) {
     return <p className="status">{t("home.loggingIn")}</p>;
   }
 
@@ -36,9 +40,7 @@ export const HomePage = () => {
       {userId ? (
         <PartyManager
           email={email}
-          loading={Boolean(
-            (mineLoading && mineLoading()) || (joinedLoading && joinedLoading()),
-          )}
+          loading={Boolean((mineLoading && mineLoading()) || (joinedLoading && joinedLoading()))}
           navigate={navigate}
           participants={participants}
           parties={parties}
@@ -63,17 +65,24 @@ const PartyManager = ({ email, loading, navigate, participants, parties, userId 
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
+  const nameCheck = useShownIssue(name, partyNameIssue(name));
 
   async function onCreate(event) {
     event.preventDefault();
     setError(null);
+    if (nameCheck.blocking) {
+      nameCheck.touch();
+      return;
+    }
     setPending(true);
     try {
       const partyId = await Meteor.callAsync("parties.create", name);
       setName("");
+      nameCheck.reset();
       navigate(`/party/${partyId}`);
     } catch (caught) {
-      setError(caught);
+      if (errorCode(caught) === "party-name-required") nameCheck.reject("party-name-required");
+      else setError(caught);
     } finally {
       setPending(false);
     }
@@ -93,22 +102,26 @@ const PartyManager = ({ email, loading, navigate, participants, parties, userId 
       {email ? <p className="hint">{t("nav.loggedIn", { email })}</p> : null}
       <h2>{t("home.createTitle")}</h2>
       <form className="card form-card stack" onSubmit={onCreate} noValidate>
-        <label className="field">
-          <span>{t("home.partyName")}</span>
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder={t("home.partyNamePlaceholder")}
-            maxLength={60}
-            required
-          />
-        </label>
+        <Field label={t("home.partyName")} required issue={nameCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              onBlur={nameCheck.touch}
+              placeholder={t("home.partyNamePlaceholder")}
+              maxLength={60}
+              required
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
         {error ? (
           <p className="form-error" role="alert">
             {messageFor(error, t)}
           </p>
         ) : null}
-        <button className="button" type="submit" disabled={pending}>
+        <button className="button" type="submit" disabled={nameCheck.blocking || pending}>
           {pending ? t("home.creating") : t("home.createParty")}
         </button>
       </form>
@@ -167,6 +180,8 @@ const AuthCard = () => {
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
   const isRegister = mode === "register";
+  const emailCheck = useShownIssue(email, emailIssue(email));
+  const passwordCheck = useShownIssue(password, passwordIssue(password, mode));
 
   useEffect(() => {
     if (modeFromSearch !== "login") return;
@@ -177,15 +192,12 @@ const AuthCard = () => {
   async function onSubmit(event) {
     event.preventDefault();
     setError(null);
+    if (emailCheck.blocking || passwordCheck.blocking) {
+      emailCheck.touch();
+      passwordCheck.touch();
+      return;
+    }
     const cleaned = cleanEmail(email);
-    if (!isEmail(cleaned)) {
-      setError({ error: "invalid-email" });
-      return;
-    }
-    if (isRegister && password.length < 8) {
-      setError({ error: "weak-password" });
-      return;
-    }
     setPending(true);
     try {
       if (isRegister) {
@@ -194,7 +206,8 @@ const AuthCard = () => {
         await Meteor.loginWithPasswordAsync(cleaned, password);
       }
     } catch (caught) {
-      setError(caught);
+      if (isRegister && isAccountExists(caught)) emailCheck.reject("account-exists");
+      else setError(caught);
     } finally {
       setPending(false);
     }
@@ -204,32 +217,44 @@ const AuthCard = () => {
     <section className="card form-card auth-card" ref={cardRef} id="organiser-login">
       <h2>{isRegister ? t("home.registerTitle") : t("home.loginTitle")}</h2>
       <form className="stack" onSubmit={onSubmit} noValidate>
-        <label className="field">
-          <span>{t("home.email")}</span>
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-        </label>
-        <label className="field">
-          <span>{t("home.password")}</span>
-          <input
-            type="password"
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-        </label>
+        <Field label={t("home.email")} required issue={emailCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              onBlur={emailCheck.touch}
+              required
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
+        <Field label={t("home.password")} required issue={passwordCheck.shown}>
+          {({ invalid, describedBy }) => (
+            <input
+              type="password"
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              onBlur={passwordCheck.touch}
+              required
+              aria-invalid={invalid || undefined}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
         {error ? (
           <p className="form-error" role="alert">
             {messageFor(error, t)}
           </p>
         ) : null}
-        <button className="button" type="submit" disabled={pending}>
+        <button
+          className="button"
+          type="submit"
+          disabled={emailCheck.blocking || passwordCheck.blocking || pending}
+        >
           {pending ? t("home.working") : isRegister ? t("home.register") : t("home.login")}
         </button>
       </form>
@@ -239,6 +264,7 @@ const AuthCard = () => {
         onClick={() => {
           setMode(isRegister ? "login" : "register");
           setError(null);
+          emailCheck.clearRejection();
         }}
       >
         {isRegister ? t("home.showLogin") : t("home.showRegister")}

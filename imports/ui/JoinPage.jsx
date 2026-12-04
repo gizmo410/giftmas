@@ -5,12 +5,13 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
-import { cleanPrice } from "/imports/api/validate";
 import { filterByBudget } from "/imports/api/wishlist";
 import { readAccess, readLast, writeAccess, writeLast } from "./claimStorage";
 import { copyText } from "./copyText";
 import { DrawCelebration } from "./DrawCelebration";
-import { messageFor } from "./errors";
+import { errorCode, messageFor } from "./errors";
+import { Field, useShownIssue } from "./Field";
+import { accessCodeIssue, parsePriceText, personNameIssue, priceIssue } from "./formIssues";
 
 export const JoinPage = () => {
   const { t } = useTranslation();
@@ -68,6 +69,10 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
+  const nameCheck = useShownIssue(name, personNameIssue(name));
+  const codeCheck = useShownIssue(codeInput, accessCodeIssue(codeInput));
+  const rejectCode = useRef(codeCheck.reject);
+  rejectCode.current = codeCheck.reject;
   const [copied, setCopied] = useState(false);
   const [celebration, setCelebration] = useState(null);
   const autoSelected = useRef(false);
@@ -117,7 +122,8 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
         setAccessToken("");
         setGifteeName(null);
         setCelebration(null);
-        setError(caught);
+        if (errorCode(caught) === "invalid-token") rejectCode.current("invalid-token");
+        else setError(caught);
       } finally {
         setPending(false);
       }
@@ -161,6 +167,7 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
     setSelectedId(person._id);
     setError(null);
     setCodeInput("");
+    codeCheck.clearRejection();
     setCopied(false);
     setGifteeName(null);
     setCelebration(null);
@@ -186,12 +193,17 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
   async function addSelf(event) {
     event.preventDefault();
     setError(null);
+    if (nameCheck.blocking) {
+      nameCheck.touch();
+      return;
+    }
     setPending(true);
     try {
       const result = await Meteor.callAsync("participants.join", shareToken, name);
       writeAccess(result.participantId, result.accessToken);
       writeLast(shareToken, result.participantId);
       setName("");
+      nameCheck.reset();
       setSelectedId(result.participantId);
       setGifteeName(null);
       setCelebration(null);
@@ -199,7 +211,9 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
       setUnlocked(true);
       setFreshCode(result.accessToken);
     } catch (caught) {
-      setError(caught);
+      const code = errorCode(caught);
+      if (code === "name-required" || code === "name-taken") nameCheck.reject(code);
+      else setError(caught);
     } finally {
       setPending(false);
     }
@@ -208,6 +222,10 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
   async function unlock(event) {
     event.preventDefault();
     if (!selected) return;
+    if (codeCheck.blocking) {
+      codeCheck.touch();
+      return;
+    }
     await verify(selected._id, codeInput.trim());
   }
 
@@ -302,19 +320,27 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
                   ? t("join.alreadyDrawn", { name: selected.name })
                   : t("join.needCode")}
               </p>
-              <label className="field">
-                <span>{t("join.enterCode")}</span>
-                <input
-                  value={codeInput}
-                  onChange={(event) => setCodeInput(event.target.value)}
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  required
-                />
-              </label>
-              <button className="button button-pine" type="submit" disabled={pending}>
+              <Field label={t("join.enterCode")} required issue={codeCheck.shown}>
+                {({ invalid, describedBy }) => (
+                  <input
+                    value={codeInput}
+                    onChange={(event) => setCodeInput(event.target.value)}
+                    onBlur={codeCheck.touch}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    required
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </Field>
+              <button
+                className="button button-pine"
+                type="submit"
+                disabled={codeCheck.blocking || pending}
+              >
                 {pending
                   ? t("common.loading")
                   : selected.hasDrawn
@@ -337,17 +363,25 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
       ) : (
         <form className="card form-card stack" onSubmit={addSelf} noValidate>
           <h2>{t("join.addSelf")}</h2>
-          <label className="field">
-            <span>{t("join.yourName")}</span>
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              maxLength={40}
-              autoComplete="name"
-              required
-            />
-          </label>
-          <button className="button button-pine" type="submit" disabled={pending}>
+          <Field label={t("join.yourName")} required issue={nameCheck.shown}>
+            {({ invalid, describedBy }) => (
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                onBlur={nameCheck.touch}
+                maxLength={40}
+                autoComplete="name"
+                required
+                aria-invalid={invalid || undefined}
+                aria-describedby={describedBy}
+              />
+            )}
+          </Field>
+          <button
+            className="button button-pine"
+            type="submit"
+            disabled={nameCheck.blocking || pending}
+          >
             {pending ? t("home.working") : t("join.join")}
           </button>
         </form>
@@ -368,12 +402,6 @@ const DrawRoom = ({ membershipReady, party, participants, shareToken, userId }) 
   );
 };
 
-function parseBudget(text) {
-  const trimmed = text.trim().replace(",", ".");
-  if (!trimmed) return null;
-  return cleanPrice(Number(trimmed));
-}
-
 const GifteeWishlist = ({ gifteeName, shareToken }) => {
   const { t, i18n } = useTranslation();
   const [items, setItems] = useState([]);
@@ -384,7 +412,10 @@ const GifteeWishlist = ({ gifteeName, shareToken }) => {
   const [ready, setReady] = useState(false);
   const savedBudget = useRef(null);
   const priceFormat = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
-  const parsed = parseBudget(budget);
+  const budgetCheck = useShownIssue(budget, priceIssue(budget));
+  const rejectBudget = useRef(budgetCheck.reject);
+  rejectBudget.current = budgetCheck.reject;
+  const parsed = parsePriceText(budget);
   const visible = filterByBudget(items, parsed === undefined ? savedBudget.current : parsed);
 
   useEffect(() => {
@@ -415,15 +446,20 @@ const GifteeWishlist = ({ gifteeName, shareToken }) => {
   useEffect(() => {
     if (!ready) return undefined;
     if (parsed === undefined || parsed === savedBudget.current) return undefined;
+    const submitted = budget;
     const handle = window.setTimeout(() => {
       Meteor.callAsync("wishlists.setBudget", shareToken, parsed)
         .then((stored) => {
           savedBudget.current = stored;
         })
-        .catch((caught) => setError(caught));
+        .catch((caught) => {
+          if (errorCode(caught) === "invalid-price") {
+            rejectBudget.current("invalid-price", submitted);
+          } else setError(caught);
+        });
     }, 400);
     return () => window.clearTimeout(handle);
-  }, [parsed, ready, shareToken]);
+  }, [budget, parsed, ready, shareToken]);
 
   if (loading) return <p className="status">{t("common.loading")}</p>;
   if (!hasAccount) return <p className="hint">{t("join.noWishlist", { name: gifteeName })}</p>;
@@ -431,15 +467,19 @@ const GifteeWishlist = ({ gifteeName, shareToken }) => {
   return (
     <section className="stack">
       <h3>{t("join.wishlistTitle")}</h3>
-      <label className="field">
-        <span>{t("join.budget")}</span>
-        <input
-          type="text"
-          inputMode="decimal"
-          value={budget}
-          onChange={(event) => setBudget(event.target.value)}
-        />
-      </label>
+      <Field label={t("join.budget")} issue={budgetCheck.shown}>
+        {({ invalid, describedBy }) => (
+          <input
+            type="text"
+            inputMode="decimal"
+            value={budget}
+            onChange={(event) => setBudget(event.target.value)}
+            onBlur={budgetCheck.touch}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+          />
+        )}
+      </Field>
       <p className="hint">{t("join.budgetHint")}</p>
       {error ? (
         <p className="form-error" role="alert">
