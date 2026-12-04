@@ -782,12 +782,27 @@ a.button.button-small:hover {
 }
 
 @media (max-width: 420px) {
+  .header .nav {
+    column-gap: 0.5rem;
+  }
+
+  .header .nav-tools {
+    gap: 0.4rem;
+  }
+
   .brand-name {
-    font-size: 1.25rem;
+    font-size: 1.15rem;
   }
 
   .language {
-    padding: 0.35rem 0.42rem;
+    padding: 0.35rem 0.4rem;
+    letter-spacing: 0.02em;
+  }
+
+  .header .button-small,
+  .header a.button.button-small {
+    padding-inline: 0.6rem;
+    font-size: 0.92rem;
   }
 
   .nav-links {
