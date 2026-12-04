@@ -40,7 +40,7 @@ export const PartyPage = () => {
     return (
       <section className="card empty-card">
         <p>{t("party.needLogin")}</p>
-        <Link className="button" to="/">
+        <Link className="button" to="/?login">
           {t("party.loginLink")}
         </Link>
       </section>

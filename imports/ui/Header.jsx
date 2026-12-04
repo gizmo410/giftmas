@@ -1,13 +1,24 @@
 import { Meteor } from "meteor/meteor";
 import { useTracker } from "meteor/react-meteor-data";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { authModeFromSearch } from "./authMode";
 import { GiftMark } from "./GiftMark";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export const Header = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const userId = useTracker(() => Meteor.userId());
+  const loggingIn = useTracker(() => Meteor.loggingIn());
+
+  function onLoginClick(event) {
+    if (pathname === "/" && authModeFromSearch(search) === "login") {
+      event.preventDefault();
+      navigate("/?login", { replace: true, state: { loginRequest: Date.now() } });
+    }
+  }
 
   return (
     <header className="header">
@@ -29,7 +40,11 @@ export const Header = () => {
             >
               {t("nav.logout")}
             </button>
-          ) : null}
+          ) : loggingIn ? null : (
+            <Link className="button button-small" to="/?login" onClick={onLoginClick}>
+              {t("nav.login")}
+            </Link>
+          )}
         </div>
       </div>
     </header>
