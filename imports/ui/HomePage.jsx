@@ -1,12 +1,13 @@
 import { Accounts } from "meteor/accounts-base";
 import { Meteor } from "meteor/meteor";
 import { useFind, useSubscribe, useTracker } from "meteor/react-meteor-data";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
 import { cleanEmail, isEmail } from "/imports/api/validate";
+import { authModeFromSearch } from "./authMode";
 import { messageFor } from "./errors";
 
 export const HomePage = () => {
@@ -124,12 +125,22 @@ const PartyManager = ({ email, loading, navigate, participants, parties }) => {
 
 const AuthCard = () => {
   const { t } = useTranslation();
-  const [mode, setMode] = useState("register");
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const cardRef = useRef(null);
+  const modeFromSearch = authModeFromSearch(searchParams.toString());
+  const [mode, setMode] = useState(modeFromSearch);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
   const isRegister = mode === "register";
+
+  useEffect(() => {
+    if (modeFromSearch !== "login") return;
+    setMode("login");
+    cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [modeFromSearch, location.key, location.state]);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -158,7 +169,7 @@ const AuthCard = () => {
   }
 
   return (
-    <section className="card form-card auth-card">
+    <section className="card form-card auth-card" ref={cardRef} id="organiser-login">
       <h2>{isRegister ? t("home.registerTitle") : t("home.loginTitle")}</h2>
       <form className="stack" onSubmit={onSubmit} noValidate>
         <label className="field">

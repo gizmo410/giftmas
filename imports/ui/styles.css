@@ -365,7 +365,8 @@ a.button:hover {
   background: var(--color-pine-hover);
 }
 
-.button-small {
+.button-small,
+a.button.button-small {
   min-height: 2.4rem;
   padding: 0.35rem 0.8rem;
   background: #fff;
@@ -374,8 +375,10 @@ a.button:hover {
   white-space: nowrap;
 }
 
-.button-small:hover {
+.button-small:hover,
+a.button.button-small:hover {
   background: #fff;
+  color: var(--color-foreground);
   border-color: var(--color-gold-deep);
 }
 
