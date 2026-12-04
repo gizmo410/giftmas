@@ -10,6 +10,7 @@ import "./rateLimit";
 
 Accounts.config({
   sendVerificationEmail: false,
+  ambiguousErrorMessages: false,
 });
 
 Meteor.startup(async () => {

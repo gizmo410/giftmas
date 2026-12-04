@@ -154,6 +154,17 @@ describe("party methods", function () {
     await removeTestAccounts();
   });
 
+  it("refuses a second account with the same email", async function () {
+    const userId = await createOwner();
+    const owner = owners.get(userId);
+    try {
+      await Accounts.createUserAsync({ email: owner.email, password: "password2" });
+      assert.fail("expected the call to fail");
+    } catch (error) {
+      assert.match(`${error.reason || ""} ${error.message || ""}`, /email already exists/i);
+    }
+  });
+
   it("keeps access hashes and assignments out of publications", function () {
     assert.deepStrictEqual(Object.keys(participantFields).sort(), [
       "createdAt",

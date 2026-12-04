@@ -1,13 +1,15 @@
 import { Meteor } from "meteor/meteor";
 import { useFind, useSubscribe, useTracker } from "meteor/react-meteor-data";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Participants } from "/imports/api/participants";
 import { Parties } from "/imports/api/parties";
 import { cleanPersonName } from "/imports/api/validate";
 import { copyText } from "./copyText";
-import { messageFor } from "./errors";
+import { errorCode, messageFor } from "./errors";
+import { RequiredMark, useShownIssue } from "./Field";
+import { personNameIssue } from "./formIssues";
 import { partyPath, partyUrl } from "./partyLink";
 
 export const PartyPage = () => {
@@ -65,6 +67,8 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
   const [pending, setPending] = useState(false);
+  const nameErrorId = useId();
+  const nameCheck = useShownIssue(name, personNameIssue(name));
   const [copied, setCopied] = useState("");
   const [issued, setIssued] = useState(null);
   const link = partyUrl(party.shareToken);
@@ -72,14 +76,21 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
   async function addPerson(event) {
     event.preventDefault();
     setError(null);
+    if (nameCheck.blocking) {
+      nameCheck.touch();
+      return;
+    }
     setPending(true);
     try {
       const result = await Meteor.callAsync("parties.addParticipant", party._id, name);
       setIssued({ name: cleanPersonName(name), accessToken: result.accessToken });
       setName("");
+      nameCheck.reset();
       setCopied("");
     } catch (caught) {
-      setError(caught);
+      const code = errorCode(caught);
+      if (code === "name-required" || code === "name-taken") nameCheck.reject(code);
+      else setError(caught);
     } finally {
       setPending(false);
     }
@@ -189,20 +200,32 @@ const PartyEditor = ({ party, participants, onDeleted }) => {
         </section>
       ) : null}
       <form className="card form-card stack" onSubmit={addPerson} noValidate>
-        <h2>{t("party.addPerson")}</h2>
+        <h2 id={`${nameErrorId}-label`}>
+          {t("party.addPerson")}
+          <RequiredMark />
+        </h2>
         <div className="inline-form">
           <input
+            className={nameCheck.shown ? "input-invalid" : undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
+            onBlur={nameCheck.touch}
             placeholder={t("party.namePlaceholder")}
-            aria-label={t("party.addPerson")}
+            aria-labelledby={`${nameErrorId}-label`}
+            aria-invalid={nameCheck.shown ? true : undefined}
+            aria-describedby={nameCheck.shown ? nameErrorId : undefined}
             maxLength={40}
             required
           />
-          <button className="button" type="submit" disabled={pending}>
+          <button className="button" type="submit" disabled={nameCheck.blocking || pending}>
             {t("party.add")}
           </button>
         </div>
+        {nameCheck.shown ? (
+          <p className="field-error" id={nameErrorId} role="alert">
+            {t(`errors.${nameCheck.shown}`)}
+          </p>
+        ) : null}
       </form>
       {error ? (
         <p className="form-error" role="alert">
