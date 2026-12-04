@@ -1,5 +1,5 @@
 {
-  "name": "giftmas",
+  "name": "pairnoel",
   "description": "Meteor app deployed with meteor-buildpack-horse and an external MongoDB.",
   "stack": "heroku-24",
   "buildpacks": [
@@ -17,11 +17,11 @@
   },
   "env": {
     "ROOT_URL": {
-      "description": "Public URL of the app, including https:// and with no trailing slash. Example: https://giftmas.herokuapp.com",
+      "description": "Public URL of the app, including https:// and with no trailing slash. Example: https://pairnoel.herokuapp.com",
       "required": true
     },
     "MONGO_URL": {
-      "description": "MongoDB connection string. Example: mongodb+srv://user:pass@cluster.mongodb.net/giftmas?retryWrites=true&w=majority",
+      "description": "MongoDB connection string. Example: mongodb+srv://user:pass@cluster.mongodb.net/pairnoel?retryWrites=true&w=majority",
       "required": true
     }
   }
