@@ -28,7 +28,7 @@ export const Header = () => {
       <div className="nav container">
         <Link className="brand" to="/" aria-label={t("nav.home")}>
           <GiftMark className="brand-mark" />
-          <span className="brand-name">Giftmas</span>
+          <span className="brand-name">{t("app.title")}</span>
         </Link>
         {links.length ? (
           <nav className="nav-links" aria-label={t("nav.main")}>
