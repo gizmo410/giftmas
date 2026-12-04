@@ -606,8 +606,8 @@ a.button:hover {
   left: 0;
   top: 0;
   animation-name: celebration-burst;
-  animation-duration: 900ms;
-  animation-timing-function: ease-out;
+  animation-duration: 3s;
+  animation-timing-function: cubic-bezier(0.16, 0.6, 0.3, 1);
   animation-fill-mode: forwards;
 }
 
@@ -678,10 +678,10 @@ a.button:hover {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.35);
   }
-  12% {
+  8% {
     opacity: 1;
   }
-  70% {
+  78% {
     opacity: 1;
   }
   100% {
